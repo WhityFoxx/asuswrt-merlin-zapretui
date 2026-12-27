@@ -11,6 +11,7 @@ async function send(op,arg){
  const t=Math.floor(Date.now()/1000);
  if(op==='mode')sample.mode=arg;
  if(op==='strategy')sample.strategy=arg.split('X')[1];
+ if(op==='include'||op==='exclude')sample[op].push(...arg);
  if(op==='stop'){sample.pid='';sample.packets='';sample.backlog='';sample.drops=''}
  if(op==='start'||op==='restart'){sample.pid=String(2000+t%5000);sample.packets='0';sample.drops='0';sample.backlog='0'}
  for(const [key,add,remove] of [['include','add','del'],['exclude','omit','undo']]){

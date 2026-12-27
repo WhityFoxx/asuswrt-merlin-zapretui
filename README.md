@@ -1,6 +1,6 @@
 # ZapretUI for Asuswrt-Merlin
 
-Version 0.3.2 · experimental · independent project
+Version 0.3.3 · experimental · independent project
 
 Open [the interactive preview](dist/Preview.html) in a modern browser. It uses simulated router data and an illustrative sidebar. Changes reset on reload except named profiles stored in your browser. [Strategy editor screenshot](dist/Strategies.png)
 
@@ -11,7 +11,7 @@ ZapretUI adds **VPN → Zapret** inside the existing Merlin interface, alongside
 Read the prerequisites below and back up your JFFS scripts first. Paste this line into the **router SSH shell**. A new copy installs stopped.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/v0.3.2/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/v0.3.3/install.sh | sh
 ```
 
 The public installer verifies the release archive with SHA-256 before extraction and cleans up its temporary directory. To check the download only, replace `| sh` with `| sh -s -- --check`. This option does not test the firewall. The installer, GUI and bundled service work without `mktemp`.
@@ -21,7 +21,7 @@ The public installer verifies the release archive with SHA-256 before extraction
 With Git for Windows and OpenSSH installed, paste this line into **Windows PowerShell**. When prompted, enter your router's SSH login and address, for example `admin@192.168.50.1`. Verify the SSH fingerprint. A new copy installs stopped. Read the prerequisites below before running the command.
 
 ```powershell
-$d=Join-Path $env:TEMP ([guid]::NewGuid()); git clone -q --depth 1 -b v0.3.2 https://github.com/WhityFoxx/asuswrt-merlin-zapretui.git $d; if (!$LASTEXITCODE) { & "$d\Install-ZapretUI.ps1" -Router (Read-Host 'Router login, e.g. admin@192.168.50.1') }
+$d=Join-Path $env:TEMP ([guid]::NewGuid()); git clone -q --depth 1 -b v0.3.3 https://github.com/WhityFoxx/asuswrt-merlin-zapretui.git $d; if (!$LASTEXITCODE) { & "$d\Install-ZapretUI.ps1" -Router (Read-Host 'Router login, e.g. admin@192.168.50.1') }
 ```
 
 The script uploads the verified package to the router over SCP. For a nonstandard SSH port, add `-Port 2222` just before the closing brace, substituting your port.
@@ -63,15 +63,15 @@ The RT-AX58U V1 uses mainline Merlin. V2 uses GNUton's build. Check the [support
 
 ## Manual SSH alternative
 
-If PowerShell scripts are restricted, copy `dist/zapretui-0.3.2.tar.gz` and its matching `dist/SHA256SUMS` to an empty temporary directory on the router. Compare the digest to the trusted local copy, then run these commands from that directory.
+If PowerShell scripts are restricted, copy `dist/zapretui-0.3.3.tar.gz` and its matching `dist/SHA256SUMS` to an empty temporary directory on the router. Compare the digest to the trusted local copy, then run these commands from that directory.
 
 ```sh
-sha256sum -c SHA256SUMS && tar -xzf zapretui-0.3.2.tar.gz && sh zapretui/install.sh
+sha256sum -c SHA256SUMS && tar -xzf zapretui-0.3.3.tar.gz && sh zapretui/install.sh
 ```
 
 ## Packet strategies
 
-Open **VPN → Zapret → Strategies**. Pick a starting point or adjust individual settings. Review the generated engine options and choose **Apply strategy**. A running engine restarts. A stopped one uses the new configuration on next start.
+Open **VPN → Zapret → Strategies**. Choose a preset, change the controls, or paste a complete supported configuration into **Generated configuration**. Use the displayed format for your engine. For Zapret 2, paste the full double-quoted `NFQWS_ARGS` and optional `NFQWS_ARGS_QUIC` assignments. Valid pasted text updates the controls. Unsupported options disable saving and applying. Only the validated settings are sent to the router. **Save as** stores the strategy in this browser. **Apply strategy** updates the router. A running engine restarts. A stopped one uses the new configuration on next start.
 
 | Preset | HTTP | HTTPS | QUIC |
 | --- | --- | --- | --- |
@@ -89,7 +89,7 @@ The editor appends an override after your original settings. Classic profiles re
 
 - **Overview** shows process state and samples the NFQUEUE packet sequence while visible. Packet rate is an estimate based on counter changes. A running process does not guarantee that traffic is queued or that a strategy works with your ISP. A missing counter can indicate a missing kernel module, a different queue number or inactive rules. Start, stop and restart are runtime controls. Boot policy stays with the existing engine.
 - **Filtering mode** switches the stock `NFQWS_EXTRA_ARGS` preset or classic `MODE_FILTER`. The presets govern domain selection. They do not rewrite custom packet strategies, port filters or firewall policies. Unsupported mode values are read-only.
-- **Domains** adds or removes one lower-case ASCII domain per request, up to 63 characters, and exports visible names as a text file. Only plain names from the first 5,000 lines are displayed. Longer entries are displayed without removal controls. Wildcards, comments, auto-learned hosts and IP lists are outside this editor. Back up original files separately. Avoid simultaneous edits from other tabs or SSH.
+- **Domains** accepts one domain per line by paste or **Import .txt** (UTF-8, up to 1 MiB). Review the count and choose **Add domains** to append up to 256 new names per batch. Duplicate names are skipped. Fix invalid entries and conflicts with the opposite list, or choose **Keep only new domains**. Each new name must use ASCII and fit within 63 characters. Blank lines and lines beginning with a hash are ignored. A batch transfers in small parts and commits together, restarting a running service once. Wait for confirmation before leaving the page. **Export list .txt** downloads all saved plain names in the first 5,000 lines of the selected list, including names outside the current search or page. Comments and custom rules stay on the router. Avoid simultaneous edits from other tabs or SSH.
 - **Activity** shows configured ports, WAN interface when defined and the last 12 requests made through the panel. This is not a browsing log. The state snapshot includes domain names and is stored in Merlin's user web directory. The latest service command output stays in `/tmp/zapretui/service.log`.
 - **Recovery** edits keep the prior file alongside the original with a `.zui-backup` suffix. A failed service restart triggers an attempt to restore the previous file and restart again. This only checks the process. If connectivity deteriorates despite a successful restart, stop the service and restore your known-good configuration.
 - **Troubleshooting** run `/jffs/addons/zapretui/zapretui.sh check`. Refresh the admin login if requests time out. Check that the hook is present in `/jffs/scripts/service-event-end`. Reboot to clear stale temporary state. Do not retry unconfirmed edits until you verify the actual lists.

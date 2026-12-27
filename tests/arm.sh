@@ -58,6 +58,28 @@ cat /install.sh | sh
 [ -L /www/user/user3.asp ]
 [ -z "$(find /tmp -name 'zui.*')" ]
 sh zapretui.sh install
+hosts=$(awk 'BEGIN{for(i=1;i<=43;i++)print "video" i ".example.org"}')
+data=$(printf '%s' "$hosts" | base64 | tr -d '=\n' | tr '/+' '_-')
+prefix=icafefeed
+index=0
+while [ $((index*72)) -lt "${#data}" ];do
+  part=$(printf '%s' "$data" | cut -c$((index*72+1))-$((index*72+72)))
+  sh zapretui.sh event restart_zui"$(printf '%08x' $((100+index)))"c"$prefix$(printf '%04d' "$index")$part"
+  grep -q '"result":"ok"' /www/user/zapretui/upload.json
+  [ "$(cat "$d/lists/user.list")" = example.org ]
+  index=$((index+1))
+done
+[ "$index" -gt 10 ]
+# Simulate the OpenSSL base64 CLI in this isolated BusyBox root.
+cat > /sbin/openssl <<'BASE64'
+#!/bin/sh
+if [ "$2" = -d ];then base64 -d;else base64 | tr -d '\n';fi
+BASE64
+chmod +x /sbin/openssl
+sh zapretui.sh event restart_zui10000003icafefeed"$(printf '%05d' "${#data}")"
+grep -q '"result":"ok"' /www/user/zapretui/state.json || { cat /www/user/zapretui/state.json;exit 1; }
+[ "$(cat "$d/lists/user.list")" = "$(printf 'example.org\n%s' "$hosts")" ]
+echo 'BusyBox multiline upload and append passed'
 grep -q X-RAY /tmp/menuTree.js
 [ "$(grep -c zapretui-hook /jffs/scripts/service-event-end)" = 1 ]
 sh zapretui.sh event 'restart zui12345678pbaseX2-s-2-d-1-1-0-0'

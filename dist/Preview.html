@@ -111,12 +111,25 @@
 #zui .setting input[type=checkbox]{width:17px;height:17px;padding:0;cursor:pointer;accent-color:var(--accent)}
 #zui summary{cursor:pointer;color:var(--accent);font-weight:bold;font-size:13px}
 #zui #generated{padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-family:Consolas,monospace;font-size:12px;border-radius:4px;background:#152630;color:#c7eaf6}
+#zui #generated{display:block;width:100%;margin:9px 0 6px;resize:vertical;min-height:110px;height:154px;border:1px solid #546973;box-shadow:none;text-align:left;overflow:auto}
+#zui #generated[aria-invalid=true]{border-color:#e1ab60}
+#zui #strategyStatus{font-size:12px;color:var(--muted)}
+#zui #strategyStatus.warn{color:#ffd398}
 #zui .profileTools{margin:15px 0;justify-content:flex-start;gap:17px}
 #zui #saved{width:52%;margin-right:auto}
 #zui .editorActions{border-top:1px solid var(--edge);padding-top:16px;flex-wrap:wrap}
 #zui .editorActions .row{flex-wrap:wrap}
 #zui .seg button.active{color:var(--accent)}
 #zui #strategyForm{margin:0}
+#zui #addForm{margin:18px 0 0;padding:0 0 16px;border-bottom:1px solid var(--edge)}
+#zui #addForm label{font-weight:600;color:#fff}
+#zui #host{display:block;box-sizing:border-box;width:100%;height:138px;min-height:88px;margin:9px 0 11px;padding:10px 12px;resize:vertical;overflow:auto;background:#182934;border:1px solid #546973;border-radius:4px;color:#f1f8fb;box-shadow:none;font:13px/1.5 Consolas,monospace;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+#zui #host::placeholder{color:#8da5b3}
+#zui .domainActions{flex-wrap:wrap}
+#zui .domainActions>div{flex:1 1 190px;min-width:0}
+#zui #hostReport{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+#zui #hostReport.warn{color:#ffd398}
+#zui #keepHosts{margin-top:5px;font-size:13px}
 #zui #memoryCard .metrics{grid-template-columns:repeat(4,1fr);margin:12px 0;padding-top:10px}
 #zui #memoryCard .metrics strong{font-size:16px}
 #zui #memCaption{margin:0}
@@ -245,7 +258,10 @@
       <div class="setting"><label for="quic">QUIC <small>UDP 443</small></label><label class="inline">Repeats <input type="number" id="quic" min="0" max="16" required></label><small id="quicHint"></small></div>
     </fieldset>
     <p id="strategyHint"></p>
-    <details open><summary>Generated configuration</summary><pre id="generated"></pre></details>
+    <details open><summary>Generated configuration</summary>
+      <textarea id="generated" rows="6" aria-label="Strategy configuration" aria-describedby="strategyStatus" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div id="strategyStatus" role="status"></div>
+    </details>
     <div class="row between profileTools"><select aria-label="Saved strategies" id="saved"><option value="">Saved in this browser</option></select><button type="button" class="link" id="saveProfile">Save as…</button><button type="button" id="deleteProfile" class="link">Delete</button></div>
     <div class="row between editorActions"><button type="button" class="link" id="restore">Restore original</button><div class="row"><button type="button" class="button" id="discard">Reset draft</button><button type="submit" class="button primary" id="applyStrategy">Apply strategy</button></div></div>
   </form>
@@ -253,14 +269,26 @@
 </section>
 <section id="domains" hidden>
   <div class="card">
-   <div class="row between"><h2>Domain lists</h2><button class="link" id="export" data-icon="download">Export list</button></div>
+   <div class="row between"><h2>Domain lists</h2><button class="link" id="export" data-icon="download">Export list .txt</button></div>
    <div class="seg"><button data-list="include">Included</button><button data-list="exclude">Excluded</button></div>
    <p id="which"></p>
-   <form id="addForm" class="row"><input id="host" type="text" placeholder="example.com" maxlength="63" aria-label="Domain to add" autocomplete="off" required><button class="button primary" id="add">Add domain</button></form>
+   <form id="addForm">
+    <div class="row between"><label for="host">Add domains</label>
+     <div class="row"><button type="button" class="link" id="clearHosts" hidden>Clear</button>
+      <button type="button" class="link" id="importHosts" data-icon="upload">Import .txt</button>
+      <input type="file" id="hostsFile" accept=".txt,text/plain" hidden>
+     </div>
+    </div>
+    <textarea id="host" rows="6" placeholder="example.com&#10;video.example.org&#10;cdn.example.net" aria-describedby="hostReport" spellcheck="false" autocapitalize="off" autocomplete="off" required></textarea>
+    <div class="row between domainActions">
+     <div><div id="hostReport" role="status"></div><button id="keepHosts" type="button" class="link" hidden>Keep only new domains</button></div>
+     <button class="button primary" id="add">Add domains</button>
+    </div>
+   </form>
    <div class="row between search"><b id="total"></b><input type="search" id="search" placeholder="Search domains" aria-label="Search domains"></div>
    <div id="list"></div>
    <div class="row between" id="pager"><button class="link" id="prev">← Previous</button><span id="page"></span><button class="link" id="next">Next →</button></div>
-   <p>Edits restart a running service. Only plain domain entries in the first 5,000 lines are displayed. Comments and other rules are preserved.</p>
+   <p>Adding domains keeps existing entries and restarts a running service once. Export includes all plain domains in the first 5,000 lines of the selected list.</p>
   </div>
 </section>
 <section id="activity" hidden>
@@ -268,7 +296,7 @@
   <div class="card"><h2 data-icon="log">Recent changes</h2><p>Last 12 actions from ZapretUI since the router booted.</p><div id="events"></div></div>
 </section>
 </div>
-<footer><span>ZapretUI &nbsp; 0.3.2</span><span id="time"></span></footer>
+<footer><span>ZapretUI &nbsp; 0.3.3</span><span id="time"></span></footer>
 <dialog id="confirm"><h2 id="question"></h2><p id="reason"></p><form method="dialog" class="row"><button value="cancel" class="button">Cancel</button><button value="yes" id="yes" class="button primary">Confirm</button></form></dialog>
 </main>
 
@@ -279,6 +307,7 @@
 const panel=document.getElementById('zui'), $=id=>panel.querySelector('#'+id), all=selector=>panel.querySelectorAll(selector);
 const text=(id,value)=>{$(id).textContent=value};
 const icons={
+ upload:'M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5',
  sync:'M20 5v6h-6 M4 19v-6h6 M20 11a8 8 0 0 0-14-4 M4 13a8 8 0 0 0 14 4',
  dashboard:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M3 12h18 M12 3q-8 9 0 18q8-9 0-18',
@@ -298,6 +327,8 @@ const labels={start:'Start service',stop:'Stop service',restart:'Restart service
 const descriptions={list:'Process only domains on the included list. Exclusions take priority.',all:'Process matching traffic for every domain except exclusions.',auto:'Use your included domains and let the engine learn additional blocked hosts.',custom:'Custom filter detected. Mode editing is disabled to preserve your settings.'};
 const errors={missing:'No supported service detected. Mount Entware or install a supported Zapret engine first.',disabled:'Enable NFQWS_ENABLE=1 in the classic Zapret configuration first.',invalid:'Invalid request or unsupported domain.',duplicate:'Domain already listed.',conflict:'Remove this domain from the other list first.',large:'This list is too large to edit here.',changed:'Configuration changed. Refresh and retry.',readonly:'The list or configuration is missing, linked or read-only.',custom:'This custom configuration cannot be edited here.',write:'Could not save. Check free space and permissions.',rollback:'Restart failed. Restored the previous configuration and service.',recovery:'Automatic recovery failed. Check the service and its .zui-backup file over SSH.',service:'Service action failed. Check /tmp/zapretui/service.log on the router.'};
 const codes={read:'q',start:'s',stop:'t',restart:'r',mode:'m',add:'a',omit:'b',del:'d',undo:'e'};
+Object.assign(codes,{include:'i',exclude:'x',chunk:'c'});
+Object.assign(labels,{include:'Include domains',exclude:'Exclude domains'});
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let state,busy=false,list='include',page=0,dirty=false,previous=null,samples=[],offline=false,editing=false;
 const preview=true;
@@ -313,6 +344,7 @@ async function send(op,arg){
  const t=Math.floor(Date.now()/1000);
  if(op==='mode')sample.mode=arg;
  if(op==='strategy')sample.strategy=arg.split('X')[1];
+ if(op==='include'||op==='exclude')sample[op].push(...arg);
  if(op==='stop'){sample.pid='';sample.packets='';sample.backlog='';sample.drops=''}
  if(op==='start'||op==='restart'){sample.pid=String(2000+t%5000);sample.packets='0';sample.drops='0';sample.backlog='0'}
  for(const [key,add,remove] of [['include','add','del'],['exclude','omit','undo']]){
@@ -331,7 +363,7 @@ async function send(op,arg){
 
 labels.strategy='Apply strategy';codes.strategy='p';
 errors.unsupported='Unsupported configuration. Check the original strategy, Lua library and required blobs.';
-let draftKey='',editorLocked=true;
+let draftKey='',editorLocked=true,editingText=false;
 function presets(){
  const v=state.engine==='classic'?'1':'2';
  return {split:v+'-s-1-s-1-0-0-0',mixed:v+'-s-2-d-1-1-0-0',fake:v+'-s-1-s-1-1-3-6'};
@@ -349,7 +381,8 @@ function draft(){
  const fields=['httpMethod','httpPos','tlsMethod','tlsPos','mid','tlsFake','quic'];
  return [presets().split[0],...fields.map(id=>id==='mid'?Number($(id).checked):$(id).value)].join('-');
 }
-function loadDraft(code){
+function loadDraft(code,fromText=false){
+ editingText=fromText;
  const [,h,hp,t,tp,m,f,q]=(validTuple(code)?code:presets().split).split('-');
  $('httpMethod').value=h;$('tlsMethod').value=t;
  $('httpPos').value=hp;$('tlsPos').value=tp;$('mid').checked=m==='1';
@@ -372,9 +405,34 @@ function generate(code){
  if(+q)out+=' --new\n--filter-udp=443 --dpi-desync=fake --dpi-desync-repeats='+q+' <HOSTLIST_NOAUTO>';
  return out+'"';
 }
+// Convert only the supported format. Even a valid paste sends just a tuple.
+function normalizeConfig(value){
+ return value.replace(/\\[ \t]*\r?\n/g,' ').replace(/(^|\n)\s*\\(?=--)/g,' ').trim().replace(/\s+/g,' ');
+}
+function parseConfig(value){
+ const src=normalizeConfig(value);
+ const classic=state.engine==='classic';
+ const split=classic?/--dpi-desync=(?:fake,)?multi(split|disorder) --dpi-desync-split-pos=(\d+)(,midsld)?/g:/--lua-desync=multi(split|disorder):pos=(\d+)(,midsld)?/g;
+ const parts=Array.from(src.matchAll(split));
+ if(parts.length!==2)return '';
+ const [h,t]=parts;
+ const fake=src.match(classic?/--dpi-desync-fooling=badseq --dpi-desync-repeats=(\d+)/:/tcp_seq=10000:repeats=(\d+)/);
+ const quic=src.match(classic?/--filter-udp=443 --dpi-desync=fake --dpi-desync-repeats=(\d+)/:/blob=quic_initial:repeats=(\d+)/);
+ const code=[classic?1:2,h[1][0],h[2],t[1][0],t[2],Number(!!t[3]),fake?.[1]||0,quic?.[1]||0].join('-');
+ // Reject extra options, unknown directives, malformed quotes and out-of-range values.
+ return validTuple(code)&&normalizeConfig(generate(code))===src?code:'';
+}
+function currentCode(){
+ return editingText?parseConfig($('generated').value):draft();
+}
 function updateDraft(){
- const code=draft(),valid=validTuple(code);
- text('generated',valid?generate(code):'Use positions 1–64, TLS repeats 0–12 and QUIC repeats 0–16.');
+ const code=currentCode(),valid=validTuple(code);
+ if(!editingText)$('generated').value=valid?generate(code):'';
+ const format=state.engine==='classic'?'NFQWS_OPT':'NFQWS_ARGS and optional NFQWS_ARGS_QUIC';
+ text('strategyStatus',valid?(editingText?'Valid configuration. The controls above match this draft.':'Paste or edit '+format+' using the options above.'):
+    editingText?'Unsupported configuration. Use the generated '+format+' format and supported settings, or reset the draft.':'Use positions 1–64, TLS repeats 0–12 and QUIC repeats 0–16.');
+ $('strategyStatus').classList.toggle('warn',!valid);
+ $('generated').setAttribute('aria-invalid',String(!valid));
  for(const el of all('[data-preset]'))el.setAttribute('aria-pressed',presets()[el.dataset.preset]===code);
  $('applyStrategy').disabled=editorLocked||!valid||code===state.strategy;
  $('saveProfile').disabled=editorLocked||!valid;
@@ -383,6 +441,7 @@ function updateDraft(){
 function strategyControls(disabled){
  editorLocked=disabled||!state||!(state.strategy==='base'||validTuple(state.strategy));
  $('editor').disabled=editorLocked;
+ $('generated').disabled=editorLocked;
  for(const el of all('[data-preset],#saved,#discard'))el.disabled=editorLocked;
  $('restore').disabled=editorLocked||state.strategy==='base';
  if(state)updateDraft();
@@ -416,26 +475,34 @@ function renderStrategy(){
   'Positions count bytes from the start. Set TLS repeats to zero to disable decoys. '+(classic?'Applying replaces all NFQWS_OPT profiles with the rules below.':'Applying limits the main TCP profile to HTTP and TLS on ports 80 and 443. Positive QUIC repeats also replace the UDP 443 profile.')+' Firewall ports stay unchanged.');
 }
 $('openStrategy').onclick=()=>tab('strategy');
-$('editor').oninput=()=>{$('saved').value='';updateDraft()};
+$('editor').oninput=()=>{editingText=false;$('saved').value='';updateDraft()};
+$('generated').oninput=()=>{
+ editingText=true;$('saved').value='';
+ const code=currentCode();
+ if(code)loadDraft(code,true);else updateDraft();
+};
 all('[data-preset]').forEach(el=>el.onclick=()=>{$('saved').value='';loadDraft(presets()[el.dataset.preset])});
 $('discard').onclick=()=>{$('saved').value='';loadDraft(state.strategy)};
 $('restore').onclick=()=>request('strategy',state.strategy+'Xbase');
 $('strategyForm').onsubmit=e=>{
  e.preventDefault();
- if(!editorLocked&&validTuple(draft())&&draft()!==state.strategy)request('strategy',state.strategy+'X'+draft());
+ const code=currentCode();
+ if(!editorLocked&&validTuple(code)&&code!==state.strategy)request('strategy',state.strategy+'X'+code);
 };
 $('saved').onchange=()=>{
  const hit=savedProfiles().find(p=>p.name===$('saved').value);
  if(hit)loadDraft(hit.code);else updateDraft();
 };
 $('saveProfile').onclick=()=>{
+ const code=currentCode();
+ if(editorLocked||!validTuple(code))return;
  const name=(prompt('Name this strategy for this browser (up to 40 characters).',$('saved').value)||'').trim();
  if(!name)return;
  if(name.length>40)return notify('Use a name up to 40 characters.',true);
  const entries=savedProfiles(),others=entries.filter(p=>p.name!==name);
  if(entries.length!==others.length&&!confirm('Replace the saved strategy “'+name+'”?'))return;
  if(others.length>=40)return notify('Delete one of the 40 saved strategies first.',true);
- writeProfiles([...others,{name,code:draft()}],name);
+ writeProfiles([...others,{name,code}],name);
 };
 $('deleteProfile').onclick=()=>{
  const name=$('saved').value;
@@ -468,7 +535,7 @@ function tab(name){
 }
 function confirmChange(op,arg){
  notify('');
- text('question',labels[op]+(arg?' · '+arg:'')+'?');
+ text('question',Array.isArray(arg)?'Add '+arg.length+' domains to '+(op==='include'?'Included':'Excluded')+'?':labels[op]+(arg?' · '+arg:'')+'?');
  if(op==='strategy') text('question',arg.endsWith('Xbase')?'Restore the original packet strategy?':'Apply '+strategyName(arg.split('X')[1])+'?');
  text('reason',op==='stop'?'Filtering will stop until the service starts again.':op==='start'?'Start the installed service using its saved configuration.':state.pid?'This will restart Zapret and may briefly interrupt connections.':'Changes take effect when the service next starts.');
  const box=$('confirm');box.returnValue='cancel';
@@ -483,6 +550,8 @@ function controls(){
    $('apply').disabled=$('mode').disabled||$('mode').value===state.mode;
  }
  for(const btn of all('#list button'))btn.disabled=disabled;
+ for(const btn of all('[data-list],#host,#importHosts,#clearHosts,#keepHosts'))btn.disabled=editing||readingFile;
+ if(readingFile)$('add').disabled=true;
  $('refresh').disabled=busy;
  strategyControls(disabled);
 }
@@ -505,7 +574,10 @@ async function request(op='read',arg=''){
     notify(labels[op]+' · Done');
     if(op==='mode')dirty=false;
     if(op==='strategy')draftKey='';
-    if(op==='add'||op==='omit'){$('host').value='';$('search').value='';page=0}
+    if(['add','omit','include','exclude'].includes(op)){
+      $('host').value='';$('search').value='';page=0;drafts[list]='';$('list')._sig=null;
+      if(Array.isArray(arg))notify('Added '+arg.length+' domains to '+(op==='include'?'Included':'Excluded')+'.');
+    }
    }else notify(errors[code]||'Router rejected the change.',true);
   }
   state=fresh;render();
@@ -547,6 +619,7 @@ function item(name){
 }
 function renderList(){
  const lines=state[list],filtered=lines.filter(x=>x.includes($('search').value.trim().toLowerCase()));
+ reviewHosts();
  const end=Math.max(0,Math.ceil(filtered.length/10)-1);
  page=Math.max(0,Math.min(end,page));
  all('.seg button').forEach(el=>el.classList.toggle('active',el.dataset.list===list));
@@ -596,8 +669,54 @@ function render(){
 function valid(value){
  return value.length<=63&&value.includes('.')&&value.split('.').every(x=>/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(x));
 }
+const drafts={include:'',exclude:''};
+let readingFile=false;
+function reviewHosts(){
+ const other=new Set(state[list==='include'?'exclude':'include']);
+ const seen=new Set(state[list]),names=[],problems=[];
+ let duplicates=0;
+ const input=$('host').value;
+ for(const [i,line] of input.split(/\r\n?|\n/).entries()){
+   // Accept copied Markdown escapes and Windows line endings.
+   const host=line.trim().toLowerCase().replace(/\\\./g,'.').replace(/\\$/,'');
+   if(!host||host.startsWith('#')||/^\x60{1,3}$/.test(host))continue;
+   if(!valid(host))problems.push('Line '+(i+1)+' needs a plain domain (max 63 characters).');
+   else if(other.has(host))problems.push('Line '+(i+1)+' is in the other list.');
+   else if(seen.has(host))duplicates++;
+   else{names.push(host);seen.add(host)}
+ }
+ const limit=names.length>256?'Add up to 256 new domains at once.':seen.size>5000?'The list would exceed 5,000 domains.':'';
+ const status=names.length+' new'+(duplicates?' · '+duplicates+' duplicate'+(duplicates===1?'':'s')+' skipped':'');
+ text('hostReport',!input.trim()?'Paste one domain per line or import a text file.':limit||status+(problems.length?' · '+problems.length+' to review. '+problems[0]:''));
+ $('hostReport').classList.toggle('warn',!!limit||!!problems.length);
+ $('clearHosts').hidden=!input;
+ $('keepHosts').hidden=!names.length||!problems.length;
+ text('add',names.length?'Add '+names.length+' domain'+(names.length===1?'':'s'):'Add domains');
+ return {names,problem:limit||problems[0]};
+}
+function setHosts(value){
+ if($('host').value!==value)$('host').value=value;
+ drafts[list]=value;reviewHosts();if(!offline)notify('');
+}
+$('host').oninput=()=>setHosts($('host').value);
+$('clearHosts').onclick=()=>setHosts('');
+$('keepHosts').onclick=()=>setHosts(reviewHosts().names.join('\n'));
+$('importHosts').onclick=()=>$('hostsFile').click();
+$('hostsFile').onchange=async()=>{
+ const file=$('hostsFile').files[0];$('hostsFile').value='';
+ if(!file||editing||readingFile)return;
+ if(file.size>1048576)return notify('Choose a text file no larger than 1 MiB.',true);
+ readingFile=true;controls();
+ try{
+   const value=await file.text();
+   if(!value.trim()||value.includes('\0'))return notify('Choose a UTF-8 text file with one domain per line.',true);
+   setHosts([$('host').value.trimEnd(),value].filter(Boolean).join('\n'));
+ }catch{notify('Unable to read this file.',true)}
+ finally{readingFile=false;controls()}
+};
 function choose(key){
- list=key;page=0;$('search').value='';$('host').value='';tab('domains');renderList();
+ if(editing||readingFile)return;
+ list=key;page=0;$('search').value='';$('host').value=drafts[list];tab('domains');renderList();
 }
 all('[data-tab]').forEach(el=>el.onclick=()=>tab(el.dataset.tab));
 all('[data-list]').forEach(el=>el.onclick=()=>choose(el.dataset.list));
@@ -612,11 +731,12 @@ $('next').onclick=()=>{page++;renderList()};
 $('search').oninput=()=>{page=0;renderList()};
 $('addForm').onsubmit=e=>{
  e.preventDefault();
- const value=$('host').value.trim().toLowerCase();
- if(!valid(value))return notify('Enter a plain domain up to 63 characters, without a scheme, port or path.',true);
- if(state[list].includes(value))return notify(errors.duplicate,true);
- if(state[list==='include'?'exclude':'include'].includes(value))return notify(errors.conflict,true);
- request(list==='include'?'add':'omit',value);
+ if(readingFile||editing)return;
+ const {names,problem}=reviewHosts();
+ if(problem)return notify(problem,true);
+ if(!names.length)return notify('No new domains to add.',true);
+ if(names.length===1)request(list==='include'?'add':'omit',names[0]);
+ else request(list,names);
 };
 $('export').onclick=()=>{
  const link=document.createElement('a');

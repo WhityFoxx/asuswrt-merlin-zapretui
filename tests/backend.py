@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as folder:
         if check and result.returncode:
             raise AssertionError((args,result.stdout,result.stderr))
         return result
-    with tarfile.open(base/'dist'/'zapretui-0.3.2.tar.gz') as tar:
+    with tarfile.open(base/'dist'/'zapretui-0.3.3.tar.gz') as tar:
         script=tar.extractfile('zapretui/zapretui.sh').read().decode()
     script=script.replace('export PATH=', 'export PATH=$PATH:')
     script=re.sub(r'(?<![a-zA-Z])/(tmp|opt|usr/sbin/helper.sh|proc|www|jffs)/?',lambda m:'./mock'+m[0],script)
@@ -64,6 +64,7 @@ NFQWS_ARGS_QUIC="saved"
     exclude=write('mock/opt/etc/nfqws2/lists/exclude.list','two.net\n')
     pid=write('mock/opt/var/run/nfqws2.pid','222\n')
     init=write('mock/opt/etc/init.d/S51nfqws2','''#!/bin/sh
+echo "$1" >> mock/actions
 if grep -q bad.net mock/opt/etc/nfqws2/lists/user.list; then exit 1;fi
 if grep -q 'multisplit:pos=61' mock/opt/etc/nfqws2/nfqws2.conf;then exit 1;fi
 case "$1" in stop) rm -f mock/opt/var/run/nfqws2.pid;; *)echo 222 > mock/opt/var/run/nfqws2.pid;;esac
@@ -88,7 +89,7 @@ case "$1" in stop) rm -f mock/opt/var/run/nfqws2.pid;; *)echo 222 > mock/opt/var
         arg=base64.urlsafe_b64encode(value.encode()).decode().strip('=') if op in 'abde' else value
         tok=f'zui{seq:08x}{op}{arg}'
         res=run('event',*(['restart',tok] if seq%2 else ['restart_'+tok]))
-        info=json.loads(data.read_text())
+        info=json.loads((data.with_name('upload.json') if op=='c' else data).read_text())
         assert info['id']==f'{seq:08x}' and info['result']==expect,(info,res.stderr)
         return info
     run('event','restart zuiaabbccddq')
@@ -116,6 +117,32 @@ case "$1" in stop) rm -f mock/opt/var/run/nfqws2.pid;; *)echo 222 > mock/opt/var
     send('a','invalid value','invalid')
     send('d','new.net')
     assert hosts.read_text()=='# leave alone\none.net\n'
+    def batch(dest,lines,expect='ok',skip_commit=False):
+        body=base64.urlsafe_b64encode(lines.encode()).decode().rstrip('=')
+        name=f'{seq+1:08x}'
+        for offset in range(0,len(body),72):
+            send('c',f'{dest}{name}{offset//72:04d}'+body[offset:offset+72])
+        token=name+f'{len(body):05d}'
+        if skip_commit:return token
+        return send(dest,token,expect)
+    original_hosts=hosts.read_bytes()
+    token=batch('i','alpha.net\nbeta.net',skip_commit=True)
+    send('x',token,'changed')
+    send('i',token[:-1]+'0','changed')
+    batch('i','ok.net\nbad;value.net','invalid')
+    batch('i','ok.net\ntwo.net','conflict')
+    batch('i','ok.net\none.net','duplicate')
+    batch('i','ok.net\nok.net','duplicate')
+    assert hosts.read_bytes()==original_hosts
+    batch('i','alpha.net\nbad.net','rollback')
+    assert hosts.read_bytes()==original_hosts
+    many=[f'host{i}.example' for i in range(12)]
+    calls=(root/'mock/actions').read_text()
+    saved=batch('i','\n'.join(many))
+    assert saved['include']==['one.net',*many] and hosts.read_bytes().startswith(original_hosts)
+    assert (root/'mock/actions').read_text()==calls+'restart\n'
+    assert batch('x','other.org\nanother.org')['exclude']==['two.net','other.org','another.org']
+    exclude.write_bytes(b'two.net\n')
     send('b','excluded.net')
     send('e','excluded.net')
     assert exclude.read_text()=='two.net\n'

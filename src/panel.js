@@ -3,6 +3,7 @@
 const panel=document.getElementById('zui'), $=id=>panel.querySelector('#'+id), all=selector=>panel.querySelectorAll(selector);
 const text=(id,value)=>{$(id).textContent=value};
 const icons={
+ upload:'M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5',
  sync:'M20 5v6h-6 M4 19v-6h6 M20 11a8 8 0 0 0-14-4 M4 13a8 8 0 0 0 14 4',
  dashboard:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M3 12h18 M12 3q-8 9 0 18q8-9 0-18',
@@ -22,6 +23,8 @@ const labels={start:'Start service',stop:'Stop service',restart:'Restart service
 const descriptions={list:'Process only domains on the included list. Exclusions take priority.',all:'Process matching traffic for every domain except exclusions.',auto:'Use your included domains and let the engine learn additional blocked hosts.',custom:'Custom filter detected. Mode editing is disabled to preserve your settings.'};
 const errors={missing:'No supported service detected. Mount Entware or install a supported Zapret engine first.',disabled:'Enable NFQWS_ENABLE=1 in the classic Zapret configuration first.',invalid:'Invalid request or unsupported domain.',duplicate:'Domain already listed.',conflict:'Remove this domain from the other list first.',large:'This list is too large to edit here.',changed:'Configuration changed. Refresh and retry.',readonly:'The list or configuration is missing, linked or read-only.',custom:'This custom configuration cannot be edited here.',write:'Could not save. Check free space and permissions.',rollback:'Restart failed. Restored the previous configuration and service.',recovery:'Automatic recovery failed. Check the service and its .zui-backup file over SSH.',service:'Service action failed. Check /tmp/zapretui/service.log on the router.'};
 const codes={read:'q',start:'s',stop:'t',restart:'r',mode:'m',add:'a',omit:'b',del:'d',undo:'e'};
+Object.assign(codes,{include:'i',exclude:'x',chunk:'c'});
+Object.assign(labels,{include:'Include domains',exclude:'Exclude domains'});
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let state,busy=false,list='include',page=0,dirty=false,previous=null,samples=[],offline=false,editing=false;
 // TRANSPORT
@@ -52,7 +55,7 @@ function tab(name){
 }
 function confirmChange(op,arg){
  notify('');
- text('question',labels[op]+(arg?' · '+arg:'')+'?');
+ text('question',Array.isArray(arg)?'Add '+arg.length+' domains to '+(op==='include'?'Included':'Excluded')+'?':labels[op]+(arg?' · '+arg:'')+'?');
  if(op==='strategy') text('question',arg.endsWith('Xbase')?'Restore the original packet strategy?':'Apply '+strategyName(arg.split('X')[1])+'?');
  text('reason',op==='stop'?'Filtering will stop until the service starts again.':op==='start'?'Start the installed service using its saved configuration.':state.pid?'This will restart Zapret and may briefly interrupt connections.':'Changes take effect when the service next starts.');
  const box=$('confirm');box.returnValue='cancel';
@@ -67,6 +70,8 @@ function controls(){
    $('apply').disabled=$('mode').disabled||$('mode').value===state.mode;
  }
  for(const btn of all('#list button'))btn.disabled=disabled;
+ for(const btn of all('[data-list],#host,#importHosts,#clearHosts,#keepHosts'))btn.disabled=editing||readingFile;
+ if(readingFile)$('add').disabled=true;
  $('refresh').disabled=busy;
  strategyControls(disabled);
 }
@@ -89,7 +94,10 @@ async function request(op='read',arg=''){
     notify(labels[op]+' · Done');
     if(op==='mode')dirty=false;
     if(op==='strategy')draftKey='';
-    if(op==='add'||op==='omit'){$('host').value='';$('search').value='';page=0}
+    if(['add','omit','include','exclude'].includes(op)){
+      $('host').value='';$('search').value='';page=0;drafts[list]='';$('list')._sig=null;
+      if(Array.isArray(arg))notify('Added '+arg.length+' domains to '+(op==='include'?'Included':'Excluded')+'.');
+    }
    }else notify(errors[code]||'Router rejected the change.',true);
   }
   state=fresh;render();
@@ -131,6 +139,7 @@ function item(name){
 }
 function renderList(){
  const lines=state[list],filtered=lines.filter(x=>x.includes($('search').value.trim().toLowerCase()));
+ reviewHosts();
  const end=Math.max(0,Math.ceil(filtered.length/10)-1);
  page=Math.max(0,Math.min(end,page));
  all('.seg button').forEach(el=>el.classList.toggle('active',el.dataset.list===list));
@@ -180,8 +189,54 @@ function render(){
 function valid(value){
  return value.length<=63&&value.includes('.')&&value.split('.').every(x=>/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(x));
 }
+const drafts={include:'',exclude:''};
+let readingFile=false;
+function reviewHosts(){
+ const other=new Set(state[list==='include'?'exclude':'include']);
+ const seen=new Set(state[list]),names=[],problems=[];
+ let duplicates=0;
+ const input=$('host').value;
+ for(const [i,line] of input.split(/\r\n?|\n/).entries()){
+   // Accept copied Markdown escapes and Windows line endings.
+   const host=line.trim().toLowerCase().replace(/\\\./g,'.').replace(/\\$/,'');
+   if(!host||host.startsWith('#')||/^\x60{1,3}$/.test(host))continue;
+   if(!valid(host))problems.push('Line '+(i+1)+' needs a plain domain (max 63 characters).');
+   else if(other.has(host))problems.push('Line '+(i+1)+' is in the other list.');
+   else if(seen.has(host))duplicates++;
+   else{names.push(host);seen.add(host)}
+ }
+ const limit=names.length>256?'Add up to 256 new domains at once.':seen.size>5000?'The list would exceed 5,000 domains.':'';
+ const status=names.length+' new'+(duplicates?' · '+duplicates+' duplicate'+(duplicates===1?'':'s')+' skipped':'');
+ text('hostReport',!input.trim()?'Paste one domain per line or import a text file.':limit||status+(problems.length?' · '+problems.length+' to review. '+problems[0]:''));
+ $('hostReport').classList.toggle('warn',!!limit||!!problems.length);
+ $('clearHosts').hidden=!input;
+ $('keepHosts').hidden=!names.length||!problems.length;
+ text('add',names.length?'Add '+names.length+' domain'+(names.length===1?'':'s'):'Add domains');
+ return {names,problem:limit||problems[0]};
+}
+function setHosts(value){
+ if($('host').value!==value)$('host').value=value;
+ drafts[list]=value;reviewHosts();if(!offline)notify('');
+}
+$('host').oninput=()=>setHosts($('host').value);
+$('clearHosts').onclick=()=>setHosts('');
+$('keepHosts').onclick=()=>setHosts(reviewHosts().names.join('\n'));
+$('importHosts').onclick=()=>$('hostsFile').click();
+$('hostsFile').onchange=async()=>{
+ const file=$('hostsFile').files[0];$('hostsFile').value='';
+ if(!file||editing||readingFile)return;
+ if(file.size>1048576)return notify('Choose a text file no larger than 1 MiB.',true);
+ readingFile=true;controls();
+ try{
+   const value=await file.text();
+   if(!value.trim()||value.includes('\0'))return notify('Choose a UTF-8 text file with one domain per line.',true);
+   setHosts([$('host').value.trimEnd(),value].filter(Boolean).join('\n'));
+ }catch{notify('Unable to read this file.',true)}
+ finally{readingFile=false;controls()}
+};
 function choose(key){
- list=key;page=0;$('search').value='';$('host').value='';tab('domains');renderList();
+ if(editing||readingFile)return;
+ list=key;page=0;$('search').value='';$('host').value=drafts[list];tab('domains');renderList();
 }
 all('[data-tab]').forEach(el=>el.onclick=()=>tab(el.dataset.tab));
 all('[data-list]').forEach(el=>el.onclick=()=>choose(el.dataset.list));
@@ -196,11 +251,12 @@ $('next').onclick=()=>{page++;renderList()};
 $('search').oninput=()=>{page=0;renderList()};
 $('addForm').onsubmit=e=>{
  e.preventDefault();
- const value=$('host').value.trim().toLowerCase();
- if(!valid(value))return notify('Enter a plain domain up to 63 characters, without a scheme, port or path.',true);
- if(state[list].includes(value))return notify(errors.duplicate,true);
- if(state[list==='include'?'exclude':'include'].includes(value))return notify(errors.conflict,true);
- request(list==='include'?'add':'omit',value);
+ if(readingFile||editing)return;
+ const {names,problem}=reviewHosts();
+ if(problem)return notify(problem,true);
+ if(!names.length)return notify('No new domains to add.',true);
+ if(names.length===1)request(list==='include'?'add':'omit',names[0]);
+ else request(list,names);
 };
 $('export').onclick=()=>{
  const link=document.createElement('a');

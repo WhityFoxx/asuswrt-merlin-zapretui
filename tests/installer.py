@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as temp:
         p=subprocess.run([shell,'install.sh'],cwd=root,text=True,capture_output=True,timeout=45)
         assert (p.returncode==0)==ok,(p.stdout,p.stderr)
         return p
-    with tarfile.open(base/'dist'/'zapretui-0.3.2.tar.gz') as arc:
+    with tarfile.open(base/'dist'/'zapretui-0.3.3.tar.gz') as arc:
         files={str(Path(m.name).relative_to('zapretui')).replace('\\','/'):arc.extractfile(m).read() for m in arc}
     for line in files.pop('SHA256SUMS').decode().splitlines():
         sha,name=line.split()

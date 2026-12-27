@@ -1,17 +1,38 @@
 const preview=false;
+function nonce(){
+ return Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('');
+}
+function encodeData(value){
+ return btoa(value).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+}
 async function send(op,arg){
- const id=Array.from(crypto.getRandomValues(new Uint8Array(4)),x=>x.toString(16).padStart(2,'0')).join('');
- const data=arg&&!['mode','strategy'].includes(op)?btoa(arg).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,''):arg;
+ if(op==='include'||op==='exclude'){
+  const job=nonce(),encoded=encodeData(arg.join('\n'));
+  const parts=encoded.match(/.{1,72}/g);
+  for(const [i,part] of parts.entries()){
+   notify('Sending '+arg.length+' domains · '+(i+1)+' of '+parts.length);
+   const ack=await exchange('chunk',codes[op]+job+String(i).padStart(4,'0')+part);
+   if(ack.result!=='ok')return {...state,result:ack.result};
+  }
+  notify('Saving '+arg.length+' domains…');
+  return exchange(op,job+String(encoded.length).padStart(5,'0'));
+ }
+ return exchange(op,arg&&!['mode','strategy'].includes(op)?encodeData(arg):arg);
+}
+async function exchange(op,data){
+ const id=nonce();
  const token='restart_zui'+id+codes[op]+data;
+ if(token.length>105)throw Error('Event too long');
  window.httpApi.nvramSet({action_mode:'apply',rc_service:token},()=>{});
  // Never retry a mutation automatically. Wait for its own acknowledgement.
- const deadline=Date.now()+(op==='read'?9000:60000);
+ const chunk=op==='chunk',path=chunk?'upload':'state';
+ const deadline=Date.now()+(op==='read'?9000:chunk?15000:60000);
  while(Date.now()<deadline){
-  await sleep(op==='read'?420:800);
+  await sleep(chunk?350:op==='read'?420:800);
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),Math.min(4000,Math.max(1,deadline-Date.now())));
   try{
-   const rsp=await fetch('/user/zapretui/state.json?t='+Date.now(),{cache:'no-store',credentials:'same-origin',signal:controller.signal});
+   const rsp=await fetch('/user/zapretui/'+path+'.json?t='+Date.now(),{cache:'no-store',credentials:'same-origin',signal:controller.signal});
    if(rsp.status===401||rsp.status===403)break;
    if(!rsp.ok)continue;
    const snapshot=await rsp.json();

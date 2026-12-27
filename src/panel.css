@@ -92,12 +92,25 @@
 #zui .setting input[type=checkbox]{width:17px;height:17px;padding:0;cursor:pointer;accent-color:var(--accent)}
 #zui summary{cursor:pointer;color:var(--accent);font-weight:bold;font-size:13px}
 #zui #generated{padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-family:Consolas,monospace;font-size:12px;border-radius:4px;background:#152630;color:#c7eaf6}
+#zui #generated{display:block;width:100%;margin:9px 0 6px;resize:vertical;min-height:110px;height:154px;border:1px solid #546973;box-shadow:none;text-align:left;overflow:auto}
+#zui #generated[aria-invalid=true]{border-color:#e1ab60}
+#zui #strategyStatus{font-size:12px;color:var(--muted)}
+#zui #strategyStatus.warn{color:#ffd398}
 #zui .profileTools{margin:15px 0;justify-content:flex-start;gap:17px}
 #zui #saved{width:52%;margin-right:auto}
 #zui .editorActions{border-top:1px solid var(--edge);padding-top:16px;flex-wrap:wrap}
 #zui .editorActions .row{flex-wrap:wrap}
 #zui .seg button.active{color:var(--accent)}
 #zui #strategyForm{margin:0}
+#zui #addForm{margin:18px 0 0;padding:0 0 16px;border-bottom:1px solid var(--edge)}
+#zui #addForm label{font-weight:600;color:#fff}
+#zui #host{display:block;box-sizing:border-box;width:100%;height:138px;min-height:88px;margin:9px 0 11px;padding:10px 12px;resize:vertical;overflow:auto;background:#182934;border:1px solid #546973;border-radius:4px;color:#f1f8fb;box-shadow:none;font:13px/1.5 Consolas,monospace;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+#zui #host::placeholder{color:#8da5b3}
+#zui .domainActions{flex-wrap:wrap}
+#zui .domainActions>div{flex:1 1 190px;min-width:0}
+#zui #hostReport{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+#zui #hostReport.warn{color:#ffd398}
+#zui #keepHosts{margin-top:5px;font-size:13px}
 #zui #memoryCard .metrics{grid-template-columns:repeat(4,1fr);margin:12px 0;padding-top:10px}
 #zui #memoryCard .metrics strong{font-size:16px}
 #zui #memCaption{margin:0}

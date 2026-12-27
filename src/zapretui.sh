@@ -210,6 +210,64 @@ setmode() {
 contains_host() {
   awk -v h="$host" '{sub(/\r$/,"");if(tolower($0)==h){found=1;exit}} END{exit !found}' "$1"
 }
+# One bounded RAM buffer. Chunks fit the existing 94-character event limit.
+# Only a matching job, destination and exact byte offset may append or commit.
+receive_part() {
+  printf '%s\n' "$ARG" | grep -Eq '^[ix][0-9a-f]{8}[0-9]{4}[A-Za-z0-9_-]{1,72}$' || { RESULT=invalid;return; }
+  job=$(printf '%s' "$ARG" | cut -c1-9)
+  # BusyBox awk may treat zero-padded strings such as 0010 as octal.
+  offset=$(printf '%s' "$ARG" | awk '{n=substr($0,10,4);sub(/^0+/,"",n);print (n+0)*72}')
+  part=$(printf '%s' "$ARG" | cut -c14-)
+  [ "$offset" -lt 21846 ] || { RESULT=large;return; }
+  if [ "$offset" = 0 ];then
+    printf '%s%s' "$job" "$part" > "$RUN/upload" || RESULT=write
+  else
+    [ -f "$RUN/upload" ] && [ "$(wc -c < "$RUN/upload")" -eq $((offset+9)) ] &&
+      [ "$(cut -c1-9 "$RUN/upload")" = "$job" ] || { RESULT=changed;return; }
+    printf '%s' "$part" >> "$RUN/upload" || RESULT=write
+  fi
+}
+add_many() {
+  case "$OP" in
+    include) dest=i; file=$INCLUDE;other=$EXCLUDE;;
+    exclude) dest=x; file=$EXCLUDE;other=$INCLUDE;;
+  esac
+  printf '%s\n' "$ARG" | grep -Eq '^[0-9a-f]{8}[0-9]{5}$' || { RESULT=invalid;return; }
+  job=$dest$(printf '%s' "$ARG" | cut -c1-8)
+  size=$(printf '%s' "$ARG" | cut -c9-)
+  raw=$(cat "$RUN/upload" 2>/dev/null) || { RESULT=changed;return; }
+  case "$raw" in "$job"*) :;; *) RESULT=changed;return;;esac
+  rm -f "$RUN/upload" || { RESULT=write;return; }
+  encoded=$(printf '%s' "${raw#"$job"}" | tr '_-' '/+')
+  [ "$(printf '%05d' "${#encoded}")" = "$size" ] || { RESULT=changed;return; }
+  case $((${#encoded}%4)) in 2) encoded="$encoded==";;3) encoded="$encoded=";;1) RESULT=invalid;return;;esac
+  hosts=$(printf '%s' "$encoded" | openssl base64 -d -A 2>/dev/null) || { RESULT=invalid;return; }
+  [ -n "$hosts" ] && [ "$(printf '%s' "$hosts" | openssl base64 -A)" = "$encoded" ] || { RESULT=invalid;return; }
+  [ -f "$other" ] && [ ! -L "$other" ] && [ -r "$other" ] || { RESULT=readonly;return; }
+  prepare "$file" || return
+  # Validate the entire batch again against both live files before swapping.
+  printf '%s\n' "$hosts" | awk -F. '
+    FILENAME=="-" {
+      if(FNR>256)exit 5
+      if(NF<2 || length>63 || /[^a-z0-9.-]/)exit 2
+      for(i=1;i<=NF;i++)if($i=="" || $i~/^-|-$/)exit 2
+      if($0 in pending)exit 3
+      pending[$0]=1; add[++n]=$0; next
+    }
+    {
+      name=tolower($0);sub(/\r$/,"",name)
+      if(name in pending)exit (FILENAME==ARGV[2]?4:3)
+      if(FILENAME==ARGV[3]){if(FNR+n>5000)exit 5;print}
+    }
+    END{for(i=1;i<=n;i++)print add[i]}
+  ' - "$other" "$work/old" > "$work/new"
+  case "$?" in
+    0) :;;2) RESULT=invalid;return;;3) RESULT=duplicate;return;;
+    4) RESULT=conflict;return;;5) RESULT=large;return;;*) RESULT=write;return;;
+  esac
+  [ -s "$work/new" ] && [ "$(wc -c < "$work/new")" -le 1048576 ] || { RESULT=large;return; }
+  commit
+}
 editlist() {
   case "$OP" in add|del) file=$INCLUDE;other=$EXCLUDE;; *) file=$EXCLUDE;other=$INCLUDE;; esac
   # The event argument is base64url. Require canonical round trip.
@@ -252,6 +310,7 @@ dispatch() {
       service "$OP" || RESULT=service;;
     mode) setmode;;
     strategy) setstrategy;;
+    include|exclude) add_many;;
     add|omit|del|undo) editlist;;
     *) RESULT=invalid;;
   esac
@@ -282,10 +341,17 @@ handle() {
   ARG=$(printf '%s' "$token" | cut -c10-)
   case "$(printf '%s' "$token" | cut -c9)" in
     q) OP=read;; s) OP=start;; t) OP=stop;; r) OP=restart;; m) OP=mode;; p) OP=strategy;;
-    a) OP=add;; d) OP=del;; b) OP=omit;; e) OP=undo;; *) exit 1;;
+    a) OP=add;; d) OP=del;; b) OP=omit;; e) OP=undo;;
+    c) OP=chunk;; i) OP=include;; x) OP=exclude;; *) exit 1;;
   esac
   [ -d "$DATA" ] || exit 1
   lock
+  if [ "$OP" = chunk ];then
+    receive_part
+    printf '{"id":"%s","result":"%s"}\n' "$ID" "$RESULT" > "$DATA/upload.new" &&
+      chmod 644 "$DATA/upload.new" && mv -f "$DATA/upload.new" "$DATA/upload.json"
+    return
+  fi
   detect
   if [ "$OP" != read ]; then
     [ "$(cut -d ' ' -f1 "$RUN/last" 2>/dev/null)" != "$ID" ] || exit 0
@@ -340,7 +406,7 @@ unpage() {
     [ "$(readlink "$pagefile")" = "$APP/index.asp" ] || continue
     rm -f "$pagefile" "${pagefile%.asp}.title"
   done
-  rm -f "$DATA/state.json" "$DATA/state.new"
+  rm -f "$DATA/state.json" "$DATA/state.new" "$DATA/upload.json" "$DATA/upload.new" "$RUN/upload"
   rmdir "$DATA" 2>/dev/null || :
 }
 hook() {

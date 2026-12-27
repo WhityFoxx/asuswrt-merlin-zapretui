@@ -2,7 +2,7 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
-const html=execFileSync('tar',['-xOf','dist/zapretui-0.3.2.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
+const html=execFileSync('tar',['-xOf','dist/zapretui-0.3.3.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
 assert(!html.includes('const preview=true'));
 (async()=>{
  const browser=await chromium.launch();
@@ -10,7 +10,7 @@ assert(!html.includes('const preview=true'));
  const page=await browser.newPage();
  page.setDefaultTimeout(7500);
  const errors=[],calls=[];
- let failRead=true;
+ let failRead=true,partAck,job,body64='';
  page.on('pageerror',err=>errors.push(err));
  const state={id:'initial',last:'none',stamp:1,model:'RT-AX58U',result:'ok',engine:'classic',pid:'222',mode:'list',queue:'200',packets:'1002',backlog:'0',drops:'0',include:[],exclude:[],history:[]};
  state.strategy='base';
@@ -18,6 +18,7 @@ assert(!html.includes('const preview=true'));
   const u=new URL(r.request().url());
   assert.equal(u.hostname,'router.test');
   if(u.pathname==='/user3.asp')return r.fulfill({contentType:'text/html',body:html});
+  if(u.pathname==='/user/zapretui/upload.json')return r.fulfill({json:partAck});
   if(u.pathname==='/user/zapretui/state.json'){
     if(failRead){failRead=false;return r.abort('failed')}
     return r.fulfill({json:state});
@@ -25,7 +26,22 @@ assert(!html.includes('const preview=true'));
   if(u.pathname==='/applyapp.cgi'){
     const body=JSON.parse(decodeURIComponent(r.request().postData()));
     const token=body.rc_service;
-    assert.equal(body.action_mode,'apply');assert.match(token,/^restart_zui[0-9a-f]{8}[qmap]/);
+    assert.equal(body.action_mode,'apply');assert.match(token,/^restart_zui[0-9a-f]{8}[qmapcix]/);
+    assert(token.length<=105);
+    if(token[19]==='c'){
+      const seq=Number(token.slice(29,33));
+      if(seq===0){job=token.slice(20,29);body64=''}
+      assert.equal(token.slice(20,29),job);
+      assert.equal(body64.length,seq*72);
+      body64+=token.slice(33);
+      partAck={id:token.slice(11,19),result:'ok'};
+      return r.fulfill({json:{}});
+    }
+    if(['i','x'].includes(token[19])){
+      assert.equal(token[19]+token.slice(20,28),job);
+      assert.equal(+token.slice(28),body64.length);
+      state[token[19]==='i'?'include':'exclude'].push(...Buffer.from(body64,'base64url').toString().split('\n'));
+    }
     if(token[19]==='p')state.strategy=token.slice(20).split('X')[1];
     calls.push(token[19]);state.id=token.slice(11,19);state.stamp+=5;
     if(token[19]==='m'){
@@ -44,10 +60,13 @@ assert(!html.includes('const preview=true'));
  await page.waitForSelector('#toggle');
  assert.equal(await page.textContent('#health'),'Service running');
  await page.click('#openStrategy');await page.click('[data-preset=fake]');
- assert.match(await page.textContent('#generated'),/--dpi-desync=fake,multisplit/);
+ const generated=await page.inputValue('#generated');
+ assert.match(generated,/--dpi-desync=fake,multisplit/);
+ await page.fill('#generated',generated.replace('split-pos=1,midsld','split-pos=4,midsld'));
+ assert.equal(await page.inputValue('#tlsPos'),'4');
  await page.click('#applyStrategy');await page.click('#yes');
  await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Done'));
- assert.equal(state.strategy,'1-s-1-s-1-1-3-6');
+ assert.equal(state.strategy,'1-s-1-s-4-1-3-6');
  await page.click('[data-tab=home]');
  await page.selectOption('#mode','all');await page.click('#apply');await page.click('#yes');
  await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Done'));
@@ -55,6 +74,24 @@ assert(!html.includes('const preview=true'));
  await page.waitForSelector('[aria-label="Remove test.net"]');
  assert.equal(state.mode,'all');assert.deepEqual(state.include,['test.net']);assert.deepEqual(errors,[]);
  assert.equal(calls.filter(x=>x==='m').length,1);
+ const fs=require('node:fs');
+ const names=process.env.ZUI_HOSTS?fs.readFileSync(process.env.ZUI_HOSTS,'utf8').trim().split(/\r?\n/):Array.from({length:43},(_,i)=>'video'+i+'.example.org');
+ await page.fill('#host','TEST.NET\n'+names.join('\\\n').replace(/\./g,'\\.')+'\n'+names[0]);
+ assert.match(await page.textContent('#hostReport'),/43 new.*2 duplicates/);
+ await page.click('#add');await page.click('#yes');
+ await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Added 43'),null,{timeout:25000});
+ assert.deepEqual(state.include,['test.net',...names]);assert.equal(calls.filter(x=>x==='i').length,1);
+ await page.fill('#search','no.matches');
+ const download=page.waitForEvent('download');await page.click('#export');
+ const file=await download;
+ assert.equal(file.suggestedFilename(),'zapret-include.txt');
+ assert.equal(fs.readFileSync(await file.path(),'utf8'),state.include.join('\n')+'\n');
+ await page.click('.seg [data-list=exclude]');
+ await page.setInputFiles('#hostsFile',{name:'input.txt',mimeType:'text/plain',buffer:Buffer.from('first.example\r\nsecond.example\r\n')});
+ await page.waitForFunction(()=>document.querySelector('#hostReport').textContent.includes('2 new'));
+ await page.click('#add');await page.click('#yes');
+ await page.waitForSelector('[aria-label="Remove second.example"]');
+ assert.deepEqual(state.exclude,['first.example','second.example']);assert.deepEqual(errors,[]);
  console.log('Packaged ASP OK with mock Merlin API, events:',calls);
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})
