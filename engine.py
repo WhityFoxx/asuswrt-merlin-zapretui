@@ -36,6 +36,8 @@ NFQWS_ARGS_QUIC="--filter-udp=443 --filter-l7=quic --payload=quic_initial --lua-
 NFQWS_ARGS_UDP=""
 '''+config[config.index('# Working modes'):]
     config=config.replace('/opt/etc/nfqws2',HOME).replace('/opt/var/log/nfqws2',HOME+'/nfqws2')
+    # Keep the automatic list without a separate, unbounded log of learned hosts.
+    config=config.replace(' --hostlist-auto-debug='+HOME+'/nfqws2.log','')
     for key,value in dict(ISP_INTERFACE='"auto"',IPV6_ENABLED='0',TCP_PORTS='80,443',UDP_PORTS='443',
                           NFQWS_ARGS_IPSET='""',NFQWS_EXTRA_ARGS='"$MODE_LIST"').items():
         config,count=re.subn('^'+key+'=.*$',key+'='+value,config,flags=re.M)

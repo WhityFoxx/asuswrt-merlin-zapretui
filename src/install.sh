@@ -26,8 +26,27 @@ if [ -e "$gui" ]; then
   [ -f "$gui/zapretui.sh" ] && grep -q 'zapretui-hook' "$gui/zapretui.sh" || stop 'Unknown add-on directory'
 fi
 fresh=0
+stage=
+upgrade=
+cleanup() {
+  if [ -n "$stage" ] && [ -d "$stage" ];then rm -rf "$stage";fi
+  if [ -n "$upgrade" ];then rm -f "$upgrade";fi
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 if [ -d "$engine" ]; then
-  [ -x "$engine/launcher.sh" ] && [ -x "$engine/nfqws2" ] && [ -f "$engine/nfqws2.conf" ] || stop 'Incomplete private engine'
+  for item in launcher.sh service.sh nfqws2;do
+    [ -x "$engine/$item" ] && [ ! -L "$engine/$item" ] || stop 'Incomplete or linked private engine'
+  done
+  [ -f "$engine/nfqws2.conf" ] && [ ! -L "$engine/nfqws2.conf" ] || stop 'Missing or linked private configuration'
+  # Update only the unmodified launcher shipped in 0.3.0.
+  if [ "$(sha256sum "$engine/launcher.sh" | awk '{print $1}')" = a8e4adf427963c6d1bd3ac964af775aaf275f9d432b52f64c2db6d8731104363 ]; then
+    upgrade=$(mktemp "$engine/.launcher.XXXXXX")
+    cp runtime/launcher.sh "$upgrade"
+    chmod 755 "$upgrade"
+  elif ! cmp -s runtime/launcher.sh "$engine/launcher.sh"; then
+    echo 'Custom launcher preserved. Managed restart fixes require the bundled launcher.'
+  fi
   echo 'Keeping existing managed engine and settings.'
 elif [ -x /opt/etc/init.d/S51nfqws2 ] && [ -f /opt/etc/nfqws2/nfqws2.conf ]; then
   echo 'Using the existing nfqws2-keenetic package.'
@@ -44,7 +63,7 @@ else
   wan=$(ip -4 route show default 2>/dev/null | awk '$1=="default"{for (i=2;i<NF;i++) if($i=="dev"){print $(i+1);exit}}')
   if [ -z "$wan" ];then wan=$(nvram get wan0_gw_ifname);fi
   if [ -z "$wan" ];then wan=$(nvram get wan0_ifname);fi
-  case "$wan" in ''|*[!a-zA-Z0-9_.-]*|tun*|tap*|wg*|wgc*|br*|lo|xray*) stop 'No unambiguous IPv4 WAN interface. Check the default route.';; esac
+  case "$wan" in ''|*[!a-zA-Z0-9_.-]*|tun*|tap*|wg*|br*|lo|xray*) stop 'No unambiguous IPv4 WAN interface. Check the default route.';; esac
   [ -d "/sys/class/net/$wan" ] || stop 'WAN interface not present'
   echo "Preparing Zapret 2 for $cpu, WAN $wan"
   ( umask 022; mkdir -p /opt/share )
@@ -61,6 +80,7 @@ else
   [ "$(sha256sum "$stage/nfqws2" | awk '{print $1}')" = "$expected" ] || stop 'Engine copy damaged'
   "$stage/nfqws2" --version || stop 'Engine cannot run on this CPU or USB mount'
   mv "$stage" "$engine"
+  stage=
   fresh=1
 fi
 mkdir -p /jffs/addons
@@ -79,8 +99,16 @@ if ! mv "$stage" "$gui" || ! "$gui/zapretui.sh" install; then
     if [ -d "$gui" ]; then mv "$gui" "$old/failed";fi
     mv "$old/previous" "$gui"
     "$gui/zapretui.sh" install || echo 'Re-register the previous GUI manually.'
+  elif [ -d "$gui" ]; then
+    mv "$gui" "$stage"
   fi
   stop 'GUI installation failed. Engine files are retained.'
+fi
+stage=
+if [ -n "$upgrade" ];then
+  mv -f "$upgrade" "$engine/launcher.sh"
+  upgrade=
+  echo 'Managed launcher updated.'
 fi
 echo 'Open VPN > Zapret in Merlin. Hard-refresh the page after installing.'
 if [ "$fresh" = 1 ];then

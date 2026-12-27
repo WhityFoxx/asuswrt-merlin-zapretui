@@ -1,6 +1,6 @@
 # ZapretUI for Asuswrt-Merlin
 
-Version 0.3.0 · experimental · independent project
+Version 0.3.1 · experimental · independent project
 
 Open [the interactive preview](dist/Preview.html) in a modern browser. It uses simulated router data and an illustrative sidebar. Changes reset on reload except named profiles stored in your browser. [Strategy editor screenshot](dist/Strategies.png)
 
@@ -11,7 +11,7 @@ ZapretUI adds **VPN → Zapret** inside the existing Merlin interface, alongside
 With Git for Windows and OpenSSH installed, paste this line into **Windows PowerShell**. Git needs read access to this private repository. When prompted, enter your router's SSH login and address, for example `admin@192.168.50.1`. Verify the SSH fingerprint. A new copy installs stopped. Read the prerequisites below before running the command.
 
 ```powershell
-$d=Join-Path $env:TEMP ([guid]::NewGuid()); git clone -q --depth 1 -b v0.3.0 https://github.com/WhityFoxx/asuswrt-merlin-zapretui.git $d; if (!$LASTEXITCODE) { & "$d\Install-ZapretUI.ps1" -Router (Read-Host 'Router login, e.g. admin@192.168.50.1') }
+$d=Join-Path $env:TEMP ([guid]::NewGuid()); git clone -q --depth 1 -b v0.3.1 https://github.com/WhityFoxx/asuswrt-merlin-zapretui.git $d; if (!$LASTEXITCODE) { & "$d\Install-ZapretUI.ps1" -Router (Read-Host 'Router login, e.g. admin@192.168.50.1') }
 ```
 
 Git authentication stays on the PC. The script uploads the verified package to the router over SCP. For a nonstandard SSH port, add `-Port 2222` just before the closing brace, substituting your port.
@@ -32,14 +32,14 @@ The installer identifies ARMv7 or ARM64, selects a binary from the pinned [nfqws
 
 ## Space and memory
 
-- The combined upload is about 0.7 MiB. Allow several MiB in temporary RAM storage for upload and unpacking. The temporary files remain under a unique name in `/tmp` until reboot.
+- The combined upload is about 0.7 MiB. Allow several MiB in temporary RAM storage for upload and unpacking. The PowerShell installer removes its staging files when the remote script exits. An interrupted upload may remain in `/tmp` until reboot.
 - The GUI source occupies about 55 KiB on JFFS. The private engine occupies roughly 0.5 MiB with 4 KiB file blocks, before directories, lists and logs. Installation requires 512 KiB free on JFFS and 10 MiB free on `/opt`. These are conservative space checks. A 64 GB USB drive is ample if it has this space free. Keep an eye on lists and logs in automatic mode.
 - The browser renders the dashboard. No extra web daemon runs continuously. The process readings show resident memory in KiB or MiB. Shared pages can be counted in both totals. Linux network queues and connection tracking consume additional kernel memory. There is no reliable fixed RAM cost. A [community test](https://github.com/bol-van/zapret2/discussions/51) reported 2.6 MB for a minimal nfqws2 run before cache growth. For planning, leave 32–64 MiB of available physical RAM as headroom with Xray already running. This is a recommendation, not a measured peak or hard limit.
 - Test under your normal load. Compare available RAM and swap use before and after Start. A 2 GB swap file does not add 2 GB of physical RAM. Sustained swapping to USB can slow routing. The offline preview contains simulated values. The hardware measurements are also available by running `/jffs/addons/zapretui/zapretui.sh resources` over SSH.
 
 ## Existing installations and updates
 
-The installer keeps an existing managed runtime or working S51 installation and replaces only the GUI, saving an older GUI directory under `/jffs/addons/.zapretui-old.*/previous`. It refuses to overwrite a classic, conflicting or incomplete engine installation. The existing GUI support for classic Zapret remains available for manual installations. The managed package is separate from opkg. Do not install a second copy of nfqws2 on top of it.
+The installer keeps existing settings, lists and binaries. It updates an unmodified v0.3.0 managed launcher to wait for the old process to release its queue. A custom launcher or external S51 installation stays unchanged. New installs omit the extra automatic hostname debug log. The installer saves an older GUI directory under `/jffs/addons/.zapretui-old.*/previous`. It refuses to overwrite a classic, conflicting or incomplete engine installation. The existing GUI support for classic Zapret remains available for manual installations. The managed package is separate from opkg. Do not install a second copy of nfqws2 on top of it.
 
 | Engine | Service script | Settings and lists |
 | --- | --- | --- |
@@ -53,10 +53,10 @@ The RT-AX58U V1 uses mainline Merlin. V2 uses GNUton's build. Check the [support
 
 ## Manual SSH alternative
 
-If PowerShell scripts are restricted, copy `dist/zapretui-0.3.0.tar.gz` and its matching `dist/SHA256SUMS` to an empty temporary directory on the router. Compare the digest to the trusted local copy, then run these commands from that directory.
+If PowerShell scripts are restricted, copy `dist/zapretui-0.3.1.tar.gz` and its matching `dist/SHA256SUMS` to an empty temporary directory on the router. Compare the digest to the trusted local copy, then run these commands from that directory.
 
 ```sh
-sha256sum -c SHA256SUMS && tar -xzf zapretui-0.3.0.tar.gz && sh zapretui/install.sh
+sha256sum -c SHA256SUMS && tar -xzf zapretui-0.3.1.tar.gz && sh zapretui/install.sh
 ```
 
 ## Packet strategies
@@ -96,6 +96,7 @@ This stops a running bundled engine and removes the page, its tagged menu entry 
 
 Run `python build.py` from the project directory with Python 3.9+. The offline archive contains both ARM binaries, runtime data, the ASP and installer with SHA-256 checksums. The build pulls selected files only from the pinned local Entware IPK in vendor. Its source feed is https://nfqws.github.io/nfqws2-keenetic/all/ and its hash is recorded in engine.py. The engine is a third-party build of [Zapret 2](https://github.com/bol-van/zapret2). The build adapts its launch script and starter configuration. Run `python tests/installer.py` for simulated install and checksum tests with dummy executables. Inspect the sources under `src/`. The demo transport is excluded from the ASP.
 
+- On Linux, run `bash tests/arm.sh /path/to/tools` with static `busybox`, `qemu-arm-static` and `qemu-aarch64-static` in the tools directory. Run as an ordinary user with unprivileged user namespaces enabled. The test uses an isolated root and network namespace, simulated Merlin hooks and firewall commands, and both packaged binaries in configuration-only mode. It omits the daemon's privilege switch. It cannot verify hardware, kernel modules, routing, throughput or RAM use.
 - `python tests/backend.py` uses temporary service fixtures with a POSIX shell and OpenSSL. On Windows it expects Git Bash. It does not access a router.
 - `node tests/ui.cjs` and `node tests/merlin.cjs` use Playwright and Chromium. Provide Playwright through local Node resolution or the PLAYWRIGHT_MODULE environment variable. The second test exercises the packaged ASP with simulated Merlin requests.
 

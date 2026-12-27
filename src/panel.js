@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const $=id=>document.getElementById(id), all=selector=>document.querySelectorAll('#zui '+selector);
+const panel=document.getElementById('zui'), $=id=>panel.querySelector('#'+id), all=selector=>panel.querySelectorAll(selector);
 const text=(id,value)=>{$(id).textContent=value};
 const icons={
  sync:'M20 5v6h-6 M4 19v-6h6 M20 11a8 8 0 0 0-14-4 M4 13a8 8 0 0 0 14 4',
@@ -84,7 +84,7 @@ async function request(op='read',arg=''){
   if(editing||offline)notify('');
   offline=false;
   if(editing){
-   const code=fresh.history.at(-1)?.[2]||fresh.result;
+   const code=fresh.result;
    if(code==='ok'){
     notify(labels[op]+' · Done');
     if(op==='mode')dirty=false;

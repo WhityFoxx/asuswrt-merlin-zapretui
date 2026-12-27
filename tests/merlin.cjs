@@ -2,7 +2,7 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
-const html=execFileSync('tar',['-xOf','dist/zapretui-0.3.0.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
+const html=execFileSync('tar',['-xOf','dist/zapretui-0.3.1.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
 assert(!html.includes('const preview=true'));
 (async()=>{
  const browser=await chromium.launch();
@@ -10,6 +10,7 @@ assert(!html.includes('const preview=true'));
  const page=await browser.newPage();
  page.setDefaultTimeout(7500);
  const errors=[],calls=[];
+ let failRead=true;
  page.on('pageerror',err=>errors.push(err));
  const state={id:'initial',last:'none',stamp:1,model:'RT-AX58U',result:'ok',engine:'classic',pid:'222',mode:'list',queue:'200',packets:'1002',backlog:'0',drops:'0',include:[],exclude:[],history:[]};
  state.strategy='base';
@@ -17,14 +18,22 @@ assert(!html.includes('const preview=true'));
   const u=new URL(r.request().url());
   assert.equal(u.hostname,'router.test');
   if(u.pathname==='/user3.asp')return r.fulfill({contentType:'text/html',body:html});
-  if(u.pathname==='/user/zapretui/state.json')return r.fulfill({json:state});
+  if(u.pathname==='/user/zapretui/state.json'){
+    if(failRead){failRead=false;return r.abort('failed')}
+    return r.fulfill({json:state});
+  }
   if(u.pathname==='/applyapp.cgi'){
     const body=JSON.parse(decodeURIComponent(r.request().postData()));
     const token=body.rc_service;
     assert.equal(body.action_mode,'apply');assert.match(token,/^restart_zui[0-9a-f]{8}[qmap]/);
     if(token[19]==='p')state.strategy=token.slice(20).split('X')[1];
     calls.push(token[19]);state.id=token.slice(11,19);state.stamp+=5;
-    if(token[19]==='m')state.mode=token.slice(20);
+    if(token[19]==='m'){
+      state.mode=token.slice(20);
+      state.last=state.id;state.id='initial';state.lastResult='ok';
+      state.history=[['1','strategy','invalid']];
+      failRead=true;
+    }
     if(token[19]==='a')state.include.push(Buffer.from(token.slice(20),'base64url').toString());
     return r.fulfill({json:{}});
   }
@@ -45,6 +54,7 @@ assert(!html.includes('const preview=true'));
  await page.click('#manage');await page.fill('#host','test.net');await page.click('#add');await page.click('#yes');
  await page.waitForSelector('[aria-label="Remove test.net"]');
  assert.equal(state.mode,'all');assert.deepEqual(state.include,['test.net']);assert.deepEqual(errors,[]);
+ assert.equal(calls.filter(x=>x==='m').length,1);
  console.log('Packaged ASP OK with mock Merlin API, events:',calls);
  }finally{await browser.close()}
 })().catch(err=>{console.error(err);process.exitCode=1})

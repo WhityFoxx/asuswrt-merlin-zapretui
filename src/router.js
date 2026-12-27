@@ -8,10 +8,17 @@ async function send(op,arg){
  const deadline=Date.now()+(op==='read'?9000:60000);
  while(Date.now()<deadline){
   await sleep(op==='read'?420:800);
-  const rsp=await fetch('/user/zapretui/state.json?t='+Date.now(),{cache:'no-store',credentials:'same-origin'});
-  if(!rsp.ok)continue;
-  const snapshot=await rsp.json();
-  if(snapshot.id===id||(op!=='read'&&snapshot.last===id))return snapshot;
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),Math.min(4000,Math.max(1,deadline-Date.now())));
+  try{
+   const rsp=await fetch('/user/zapretui/state.json?t='+Date.now(),{cache:'no-store',credentials:'same-origin',signal:controller.signal});
+   if(rsp.status===401||rsp.status===403)break;
+   if(!rsp.ok)continue;
+   const snapshot=await rsp.json();
+   if(snapshot.id===id)return snapshot;
+   if(op!=='read'&&snapshot.last===id&&snapshot.lastResult)return {...snapshot,result:snapshot.lastResult};
+  }catch{ /* Retry only the status read after a transient failure. */ }
+  finally{clearTimeout(timer)}
  }
  throw Error('No matching response');
 }

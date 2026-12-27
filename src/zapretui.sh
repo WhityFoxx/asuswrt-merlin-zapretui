@@ -20,7 +20,6 @@ TREE=/www/require/modules/menuTree.js
 CACHE=/tmp/menuTree.js
 ENGINE=missing
 MODE=custom
-DEMON=nfqws2
 QUEUE=300
 PID=
 RESULT=ok
@@ -53,7 +52,6 @@ detect() {
     CONF=/opt/zapret/config
     INCLUDE=/opt/zapret/ipset/zapret-hosts-user.txt
     EXCLUDE=/opt/zapret/ipset/zapret-hosts-user-exclude.txt
-    DEMON=nfqws
     QUEUE=200
     num=$(setting QNUM)
     case "$num" in ''|*[!0-9]*) :;; *) QUEUE=$num;; esac
@@ -67,7 +65,9 @@ running() {
   if [ "$ENGINE" = zapret2 ]; then
     read -r PID 2>/dev/null < "$PIDFILE" || :
     case "$PID" in ''|*[!0-9]*) PID=;; *)
-      [ "$(cat "/proc/$PID/comm" 2>/dev/null)" = nfqws2 ] || PID=;;
+      bin=/opt/usr/bin/nfqws2
+      [ "$MANAGED" != 1 ] || bin=$PRIVATE/nfqws2
+      [ "$(tr '\0' '\n' 2>/dev/null < "/proc/$PID/cmdline" | head -n 1)" = "$bin" ] || PID=;;
     esac
   elif [ "$ENGINE" = classic ]; then
     PID=$(pidof nfqws 2>/dev/null | awk '{print $1}')
@@ -122,7 +122,7 @@ resources() {
 publish() {
   running || :
   packets=; drops=; backlog=
-  if [ -r /proc/net/netfilter/nfnetlink_queue ]; then
+  if [ -n "$PID" ] && [ -r /proc/net/netfilter/nfnetlink_queue ]; then
     stats=$(awk -v q="$QUEUE" '$1==q && NF>=8 {print $8,$6+$7,$3;exit}' /proc/net/netfilter/nfnetlink_queue)
     if [ -n "$stats" ]; then
       read -r packets drops backlog <<EOF
@@ -135,10 +135,12 @@ EOF
     zapret2) tcp=$(setting TCP_PORTS | clean); udp=$(setting UDP_PORTS | clean); wan=$(setting ISP_INTERFACE | clean);;
     classic) tcp=$(setting NFQWS_PORTS_TCP | clean); udp=$(setting NFQWS_PORTS_UDP | clean);;
   esac
-  last=$(cat "$RUN/last" 2>/dev/null)
-  [ -n "$last" ] || last=none
+  last=none; last_result=unknown
+  if [ -f "$RUN/last" ]; then read -r last last_result < "$RUN/last" || :;fi
+  case "$last" in ''|*[!0-9a-f]*) last=none;;esac
+  case "$last_result" in ''|*[!a-z]*) last_result=unknown;;esac
   {
-    printf '{"id":"%s","last":"%s","result":"%s","engine":"%s","mode":"%s","pid":"%s",' "$ID" "$last" "$RESULT" "$ENGINE" "$MODE" "$PID"
+    printf '{"id":"%s","last":"%s","lastResult":"%s","result":"%s","engine":"%s","mode":"%s","pid":"%s",' "$ID" "$last" "$last_result" "$RESULT" "$ENGINE" "$MODE" "$PID"
     printf '"model":"%s","wan":"%s","tcp":"%s","udp":"%s",' "$(nvram get productid | clean)" "$wan" "$tcp" "$udp"
     printf '"stamp":%s,"queue":"%s","packets":"%s","drops":"%s","backlog":"%s",' "$(date +%s)" "$QUEUE" "$packets" "$drops" "$backlog"
     profile=unavailable
@@ -226,6 +228,8 @@ editlist() {
     if(tolower(line)==h){found=1;if(op=="del"||op=="undo")next}
     print
   } END{if(op=="add"||op=="omit"){if(!found)print h}else if(!found)exit 1}' "$work/old" > "$work/new" || { RESULT=changed;return; }
+  if [ "$MANAGED:$was:$MODE:$OP" = 1:yes:list:del ] &&
+     ! grep -Eq '^[A-Za-z0-9.-]+$' "$work/new"; then RESULT=lastdomain;return;fi
   commit
 }
 dispatch() {
@@ -235,8 +239,6 @@ dispatch() {
     case "$OP" in
       start|restart)
         if [ "$MODE" = list ] && ! grep -Eq '^[A-Za-z0-9.-]+$' "$INCLUDE";then RESULT=empty;return;fi;;
-      del)
-        if [ "$was" = yes ] && [ "$MODE" = list ] && [ "$(grep -Ec '^[A-Za-z0-9.-]+$' "$INCLUDE")" -le 1 ];then RESULT=lastdomain;return;fi;;
       mode)
         if [ "$was" = yes ] && [ "$ARG" = list ] && ! grep -Eq '^[A-Za-z0-9.-]+$' "$INCLUDE";then RESULT=empty;return;fi;;
     esac
@@ -258,7 +260,13 @@ cleanup() {
   rmdir "$RUN/lock" 2>/dev/null
 }
 lock() {
-  mkdir -p "$RUN" && mkdir "$RUN/lock" 2>/dev/null || exit 1
+  mkdir -p "$RUN" || exit 1
+  retries=0
+  until mkdir "$RUN/lock" 2>/dev/null;do
+    [ "$retries" -lt 6 ] || exit 1
+    retries=$((retries+1))
+    sleep 1
+  done
   trap cleanup EXIT
   trap 'exit 1' HUP INT TERM
 }
@@ -277,9 +285,9 @@ handle() {
   lock
   detect
   if [ "$OP" != read ]; then
-    [ "$(cat "$RUN/last" 2>/dev/null)" != "$ID" ] || exit 0
+    [ "$(cut -d ' ' -f1 "$RUN/last" 2>/dev/null)" != "$ID" ] || exit 0
     dispatch
-    printf '%s\n' "$ID" > "$RUN/last"
+    printf '%s %s\n' "$ID" "$RESULT" > "$RUN/last"
     printf '%s %s %s\n' "$(date +%s)" "$OP" "$RESULT" >> "$RUN/history"
     tail -n 40 "$RUN/history" > "$RUN/short" && mv "$RUN/short" "$RUN/history"
   fi
@@ -309,13 +317,19 @@ mount_ui() {
   . /usr/sbin/helper.sh
   am_get_webui_page "$APP/index.asp"
   case "$am_webui_page" in user[1-9].asp|user1[0-9].asp|user20.asp) :;; *) fail 'No free Merlin web page slot';; esac
+  pagefile=$WEB/$am_webui_page
+  [ ! -L "$WEB/${am_webui_page%.asp}.title" ] || fail 'Unexpected page title symlink'
+  if [ -e "$pagefile" ] || [ -L "$pagefile" ]; then
+    [ "$(readlink "$pagefile")" = "$APP/index.asp" ] || fail 'Merlin page already belongs to another add-on'
+  fi
+  [ ! -L "$DATA" ] || fail 'Unexpected state symlink'
   mkdir -p "$DATA" && chmod 755 "$DATA" || fail 'Cannot create state directory'
-  ln -sf "$APP/index.asp" "$WEB/$am_webui_page" || fail 'Cannot mount page'
-  printf 'Zapret\n' > "$WEB/${am_webui_page%.asp}.title"
+  [ -L "$pagefile" ] || ln -s "$APP/index.asp" "$pagefile" || fail 'Cannot mount page'
+  printf 'Zapret\n' > "$WEB/${am_webui_page%.asp}.title" || { unpage;fail 'Cannot create page title'; }
   menu add || { unpage;fail 'VPN tab array or menu bind unavailable'; }
   ID=initial
   detect
-  publish || fail 'Cannot write status'
+  publish || { menu remove;unpage;fail 'Cannot write status'; }
   say "ZapretUI mounted on /$am_webui_page"
 }
 unpage() {
@@ -328,24 +342,26 @@ unpage() {
 }
 hook() {
   hookfile=$SCRIPTS/$1
-  [ -f "$hookfile" ] || printf '#!/bin/sh\n' > "$hookfile" || return 1
+  [ ! -L "$hookfile" ] || return 1
+  [ -s "$hookfile" ] || printf '#!/bin/sh\n' > "$hookfile" || return 1
   chmod +x "$hookfile" || return 1
-  grep -Fq '# zapretui-hook' "$hookfile" && return 0
+  grep -Fqx "$2 # zapretui-hook" "$hookfile" && return 0
   # Insert before any early exit in an existing script.
   sed -i "1a\\
-$2 # zapretui-hook" "$hookfile"
+$2 # zapretui-hook" "$hookfile" && grep -Fqx "$2 # zapretui-hook" "$hookfile"
 }
 unhook() {
   for script in services-start service-event-end; do
-    if [ -f "$SCRIPTS/$script" ]; then sed -i '/# zapretui-hook$/d' "$SCRIPTS/$script";fi
+    if [ -f "$SCRIPTS/$script" ] && [ ! -L "$SCRIPTS/$script" ]; then sed -i '/# zapretui-hook$/d' "$SCRIPTS/$script";fi
   done
 }
 case "${1:-}" in
   event)
     shift
-    case "$*" in
-      'restart zui'*) handle "${2#zui}";;
-      restart_zui*) handle "${1#restart_zui}";;
+    event="$*"
+    case "$event" in
+      'restart zui'*) handle "${event#restart zui}";;
+      restart_zui*) handle "${event#restart_zui}";;
       'restart httpd'|'start httpd'|restart_httpd|start_httpd) sleep 3;lock;mount_ui;;
     esac;;
   mount) lock;mount_ui;;
@@ -355,6 +371,7 @@ case "${1:-}" in
     [ "$(nvram get jffs2_scripts)" = 1 ] || fail 'Enable JFFS custom scripts in Administration > System'
     [ -x "$APP/zapretui.sh" ] && [ -f "$APP/index.asp" ] || fail 'Install the complete package first'
     lock
+    [ ! -L "$SCRIPTS/services-start" ] && [ ! -L "$SCRIPTS/service-event-end" ] || fail 'Linked Merlin hooks require manual registration'
     mount_ui
     hook services-start "$APP/zapretui.sh mount &" &&
     hook service-event-end 'case "$*" in "restart zui"*|restart_zui*|"restart httpd"|"start httpd"|restart_httpd|start_httpd) /jffs/addons/zapretui/zapretui.sh event "$@" & ;; esac' ||

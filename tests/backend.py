@@ -16,23 +16,26 @@ with tempfile.TemporaryDirectory() as folder:
         if check and result.returncode:
             raise AssertionError((args,result.stdout,result.stderr))
         return result
-    with tarfile.open(base/'dist'/'zapretui-0.3.0.tar.gz') as tar:
+    with tarfile.open(base/'dist'/'zapretui-0.3.1.tar.gz') as tar:
         script=tar.extractfile('zapretui/zapretui.sh').read().decode()
     script=script.replace('export PATH=', 'export PATH=$PATH:')
     script=re.sub(r'(?<![a-zA-Z])/(tmp|opt|usr/sbin/helper.sh|proc|www|jffs)/?',lambda m:'./mock'+m[0],script)
-    script=script.replace('ln -sf "$APP/index.asp"', 'ln -sf "$PWD/$APP/index.asp"').replace('= "$APP/index.asp" ]','= "$PWD/$APP/index.asp" ]')
+    script=script.replace('ln -s "$APP/index.asp"', 'ln -s "$PWD/$APP/index.asp"').replace('= "$APP/index.asp" ]','= "$PWD/$APP/index.asp" ]')
     script=script.replace('umask 077','''umask 077
 nvram(){ case "$2" in productid) echo RT-AX58U;; jffs2_scripts) echo 1;; rc_support) echo am_addons;; esac; }
 mount(){ return 0; }
 pidof(){ [ -f mock/classic-up ] && echo 123; }
 ''')
+    if os.name=='nt': # Git Bash emulates ln -s by copying the file.
+        script=script.replace('mount(){', """readlink(){ if [ -f "$1" ] && cmp -s "$1" "$APP/index.asp"; then echo "$PWD/$APP/index.asp";fi; }
+mount(){""").replace('[ -L "$pagefile" ] || ln','[ -f "$pagefile" ] || ln')
     write('test.sh',script)
     write('mock/jffs/addons/zapretui/index.asp','test')
     write('mock/jffs/addons/zapretui/zapretui.sh','#!/bin/sh\nexit 0\n')
     write('mock/usr/sbin/helper.sh','am_get_webui_page(){ am_webui_page=user3.asp; }\n')
     write('mock/proc/mounts','')
     write('mock/proc/net/netfilter/nfnetlink_queue','300 2000 6 2 0 1 4 216 1\n')
-    write('mock/proc/222/comm','nfqws2\n')
+    cmdline=write('mock/proc/222/cmdline','./mock/opt/usr/bin/nfqws2\0--daemon\0')
     write('mock/proc/222/status','VmRSS: 7296 kB\n')
     write('mock/proc/meminfo','MemTotal: 500000 kB\nMemAvailable: 98100 kB\nSwapTotal: 2000000 kB\nSwapFree: 1990000 kB\n')
     write('mock/www/require/modules/menuTree.js','''index: "menu_VPN",
@@ -65,8 +68,13 @@ if grep -q bad.net mock/opt/etc/nfqws2/lists/user.list; then exit 1;fi
 if grep -q 'multisplit:pos=61' mock/opt/etc/nfqws2/nfqws2.conf;then exit 1;fi
 case "$1" in stop) rm -f mock/opt/var/run/nfqws2.pid;; *)echo 222 > mock/opt/var/run/nfqws2.pid;;esac
 ''')
+    empty=write('mock/jffs/scripts/service-event-end','')
+    occupied=write('mock/www/user/user3.asp','another addon')
+    assert run('install',check=False).returncode and occupied.read_text()=='another addon'
+    occupied.unlink()
     run('install')
     run('install')
+    assert empty.read_text().count('zapretui-hook')==1
     assert hooks.read_text().count('zapretui-hook')==1
     menu=(root/'mock/tmp/menuTree.js').read_text()
     assert menu.count('zapretui-tab')==1 and menu.index('X-RAY')<menu.index('zapretui-tab')<menu.index('NULL')
@@ -83,6 +91,8 @@ case "$1" in stop) rm -f mock/opt/var/run/nfqws2.pid;; *)echo 222 > mock/opt/var
         info=json.loads(data.read_text())
         assert info['id']==f'{seq:08x}' and info['result']==expect,(info,res.stderr)
         return info
+    run('event','restart zuiaabbccddq')
+    assert json.loads(data.read_text())['id']=='aabbccdd'
     s=send('q')
     assert s['strategy']=='base'
     assert s['resources']['zapret']==7296 and s['resources']['available']==98100 and s['resources']['swapUsed']==10000
@@ -101,6 +111,7 @@ case "$1" in stop) rm -f mock/opt/var/run/nfqws2.pid;; *)echo 222 > mock/opt/var
     send('b','new.net','conflict')
     send('a','one.net','duplicate')
     send('a','bad.net','rollback')
+    assert send('q')['lastResult']=='rollback'
     assert 'bad.net' not in hosts.read_text()
     send('a','invalid value','invalid')
     send('d','new.net')
@@ -110,7 +121,8 @@ case "$1" in stop) rm -f mock/opt/var/run/nfqws2.pid;; *)echo 222 > mock/opt/var
     assert exclude.read_text()=='two.net\n'
     assert send('m','auto')['mode']=='auto'
     assert 'NFQWS_EXTRA_ARGS="$MODE_AUTO"' in conf.read_text()
-    assert not send('t')['pid']
+    stopped=send('t')
+    assert not stopped['pid'] and not stopped['packets']
     assert send('s')['pid']=='222'
     send('r')
     init.unlink()
@@ -133,12 +145,17 @@ case "$1" in stop) rm -f mock/opt/var/run/nfqws2.pid;; *)echo 222 > mock/opt/var
     write('mock/opt/share/zapretui/lists/user.list','')
     write('mock/opt/share/zapretui/lists/exclude.list','')
     write('mock/opt/share/zapretui/launcher.sh','#!/bin/sh\ncase "$1" in stop) rm -f mock/tmp/zapretui/managed.pid;; *)echo 222 > mock/tmp/zapretui/managed.pid;;esac\n')
+    cmdline.write_bytes(b'./mock/opt/share/zapretui/nfqws2\0--daemon\0')
     send('m','list')
     send('s',expect='empty')
     send('a','domain.net')
     s=send('s')
     assert s['pid']=='222' and s['resources']['managed']==1
+    write('mock/opt/share/zapretui/lists/user.list','DOMAIN.NET\ndomain.net\n')
     send('d','domain.net',expect='lastdomain')
+    cmdline.write_bytes(b'/opt/unrelated/nfqws2\0')
+    assert not send('q')['pid']
+    cmdline.write_bytes(b'./mock/opt/share/zapretui/nfqws2\0')
     run('uninstall')
     assert not (root/'mock/tmp/zapretui/managed.pid').exists()
     assert hooks.read_text()==original
