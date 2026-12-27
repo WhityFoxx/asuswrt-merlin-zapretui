@@ -8,13 +8,13 @@ umask 077
 APP=/jffs/addons/zapretui
 WEB=/www/user
 DATA=$WEB/zapretui
-INIT=/opt/etc/init.d/S51nfqws2
-CONF=/opt/etc/nfqws2/nfqws2.conf
-INCLUDE=/opt/etc/nfqws2/lists/user.list
-EXCLUDE=/opt/etc/nfqws2/lists/exclude.list
 RUN=/tmp/zapretui
 PRIVATE=/opt/share/zapretui
-PIDFILE=/opt/var/run/nfqws2.pid
+INIT=$PRIVATE/launcher.sh
+CONF=$PRIVATE/nfqws.conf
+INCLUDE=$PRIVATE/lists/user.list
+EXCLUDE=$PRIVATE/lists/exclude.list
+PIDFILE=$RUN/classic.pid
 MANAGED=0
 FLOW=0
 SCRIPTS=/jffs/scripts
@@ -33,52 +33,18 @@ setting() {
   awk -v key="$1" 'index($0,key "=")==1 {v=substr($0,length(key)+2);gsub(/["\047\r]/,"",v)} END{print v}' "$CONF" 2>/dev/null
 }
 detect() {
-  if [ -f "$PRIVATE/nfqws2.conf" ] && [ -x "$PRIVATE/launcher.sh" ];then
-    MANAGED=1
-    INIT=$PRIVATE/launcher.sh
-    CONF=$PRIVATE/nfqws2.conf
-    INCLUDE=$PRIVATE/lists/user.list
-    EXCLUDE=$PRIVATE/lists/exclude.list
-    PIDFILE=$RUN/managed.pid
-  fi
-  if [ "$ENGINE" != classic ] && [ -f "$CONF" ] && [ -x "$INIT" ]; then
-    ENGINE=zapret2
-    case "$(setting NFQWS_EXTRA_ARGS)" in
-      '$MODE_LIST') MODE=list;; '$MODE_ALL') MODE=all;; '$MODE_AUTO') MODE=auto;;
-    esac
-    if [ "$MANAGED" = 1 ] && [ "$MODE" != custom ] &&
-       grep -Fqx '# ZapretUI Flowseal v1' "$PRIVATE/service.sh" 2>/dev/null &&
-       grep -Fqx 'NFQWS_ARGS_CUSTOM=""' "$CONF" &&
-       grep -Fqx 'NFQWS_ARGS_UDP=""' "$CONF" &&
-       grep -Fqx 'NFQWS_ARGS_IPSET=""' "$CONF";then FLOW=1;fi
-    num=$(setting NFQUEUE_NUM)
-    case "$num" in ''|*[!0-9]*) :;; *) QUEUE=$num;; esac
-  elif [ -f /opt/zapret/config ] && [ -x /opt/zapret/init.d/sysv/zapret ]; then
-    ENGINE=classic
-    INIT=/opt/zapret/init.d/sysv/zapret
-    CONF=/opt/zapret/config
-    INCLUDE=/opt/zapret/ipset/zapret-hosts-user.txt
-    EXCLUDE=/opt/zapret/ipset/zapret-hosts-user-exclude.txt
-    QUEUE=200
-    num=$(setting QNUM)
-    case "$num" in ''|*[!0-9]*) :;; *) QUEUE=$num;; esac
-    case "$(setting MODE_FILTER)" in
-      hostlist) MODE=list;; autohostlist) MODE=auto;; none) MODE=all;;
-    esac
-  fi
+  [ -f "$CONF" ] && [ -x "$PRIVATE/nfqws" ] && [ -x "$INIT" ] || return 0
+  MANAGED=1
+  ENGINE=classic
+  FLOW=1
+  case "$(setting MODE_FILTER)" in
+    hostlist) MODE=list;; autohostlist) MODE=auto;; none) MODE=all;;
+  esac
 }
 running() {
-  PID=
-  if [ "$ENGINE" = zapret2 ]; then
-    read -r PID 2>/dev/null < "$PIDFILE" || :
-    case "$PID" in ''|*[!0-9]*) PID=;; *)
-      bin=/opt/usr/bin/nfqws2
-      [ "$MANAGED" != 1 ] || bin=$PRIVATE/nfqws2
-      [ "$(tr '\0' '\n' 2>/dev/null < "/proc/$PID/cmdline" | head -n 1)" = "$bin" ] || PID=;;
-    esac
-  elif [ "$ENGINE" = classic ]; then
-    PID=$(pidof nfqws 2>/dev/null | awk '{print $1}')
-  fi
+  PID=$(cat "$PIDFILE" 2>/dev/null)
+  case "$PID" in ''|*[!0-9]*) PID=; return 1;; esac
+  [ "$(readlink "/proc/$PID/exe" 2>/dev/null)" = "$(readlink -f "$PRIVATE/nfqws")" ] || PID=
   [ -n "$PID" ]
 }
 # The compiled strategy generator never consumes raw command-line options.
@@ -138,10 +104,14 @@ EOF
     fi
   fi
   tcp=; udp=; wan=
-  case "$ENGINE" in
-    zapret2) tcp=$(setting TCP_PORTS | clean); udp=$(setting UDP_PORTS | clean); wan=$(setting ISP_INTERFACE | clean);;
-    classic) tcp=$(setting NFQWS_PORTS_TCP | clean); udp=$(setting NFQWS_PORTS_UDP | clean);;
-  esac
+  if [ "$ENGINE" = classic ];then
+    wan=$(setting ISP_INTERFACE | clean)
+    tcp=80,443;udp=443
+    case "$(strategy read '' "$CONF")" in
+      f*d) tcp=$tcp,2053,2083,2087,2096,8443;udp=$udp,19294:19344,50000:50100;;
+      base|1-*-0) udp=;;
+    esac
+  fi
   last=none; last_result=unknown
   if [ -f "$RUN/last" ]; then read -r last last_result < "$RUN/last" || :;fi
   case "$last" in ''|*[!0-9a-f]*) last=none;;esac
@@ -196,16 +166,8 @@ setmode() {
   [ "$MODE" != custom ] || { RESULT=custom; return; }
   case "$ARG" in list|auto|all) :;; *) RESULT=invalid;return;; esac
   [ "$MODE" != "$ARG" ] || return 0
-  if [ "$ENGINE" = zapret2 ]; then
-    key=NFQWS_EXTRA_ARGS
-    case "$ARG" in
-      list) val='"$MODE_LIST"';; auto) val='"$MODE_AUTO"';; all) val='"$MODE_ALL"';;
-    esac
-    grep -q "^MODE_$(printf '%s' "$ARG" | tr a-z A-Z)=" "$CONF" || { RESULT=custom; return; }
-  else
-    key=MODE_FILTER
-    case "$ARG" in list) val=hostlist;; auto) val=autohostlist;; all) val=none;; esac
-  fi
+  key=MODE_FILTER
+  case "$ARG" in list) val=hostlist;; auto) val=autohostlist;; all) val=none;; esac
   [ "$(grep -c "^$key=" "$CONF")" = 1 ] || { RESULT=custom;return; }
   prepare "$CONF" || return
   awk -v k="$key=" -v v="$val" 'index($0,k)==1 {$0=k v} {print}' "$work/old" > "$work/new" || { RESULT=write;return; }
@@ -312,7 +274,6 @@ dispatch() {
   fi
   case "$OP" in
     start|restart|stop)
-      if [ "$ENGINE" = classic ] && [ "$OP" != stop ] && [ "$(setting NFQWS_ENABLE)" != 1 ]; then RESULT=disabled;return;fi
       service "$OP" || RESULT=service;;
     mode) setmode;;
     strategy) setstrategy;;
@@ -372,7 +333,7 @@ menu() {
   [ -f "$CACHE" ] || cp "$TREE" "$CACHE" || return 1
   entry=
   if [ "$1" = add ]; then
-    entry="{url: \"$am_webui_page\", tabName: \"Zapret\"}, // zapretui-tab"
+    entry="{url: \"$am_webui_page\", tabName: \"Zapret 1\"}, // zapretui-tab"
   fi
   # Insert at the end of the native VPN tab array, alongside X-RAY if installed.
   awk -v line="$entry" '
@@ -400,7 +361,7 @@ mount_ui() {
   [ ! -L "$DATA" ] || fail 'Unexpected state symlink'
   mkdir -p "$DATA" && chmod 755 "$DATA" || fail 'Cannot create state directory'
   [ -L "$pagefile" ] || ln -s "$APP/index.asp" "$pagefile" || fail 'Cannot mount page'
-  printf 'Zapret\n' > "$WEB/${am_webui_page%.asp}.title" || { unpage;fail 'Cannot create page title'; }
+  printf 'Zapret 1\n' > "$WEB/${am_webui_page%.asp}.title" || { unpage;fail 'Cannot create page title'; }
   menu add || { unpage;fail 'VPN tab array or menu bind unavailable'; }
   ID=initial
   detect

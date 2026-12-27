@@ -2,7 +2,7 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
-const html=execFileSync('tar',['-xOf','dist/zapretui-0.3.4.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
+const html=execFileSync('tar',['-xOf','dist/zapretui-1.0.0.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
 assert(!html.includes('const preview=true'));
 (async()=>{
  const browser=await chromium.launch();
@@ -93,15 +93,15 @@ assert(!html.includes('const preview=true'));
  await page.click('#add');await page.click('#yes');
  await page.waitForSelector('[aria-label="Remove second.example"]');
  assert.deepEqual(state.exclude,['first.example','second.example']);assert.deepEqual(errors,[]);
- Object.assign(state,{engine:'zapret2',strategy:'base',flow:1});
+ Object.assign(state,{engine:'classic',strategy:'base',flow:1});
  await page.click('#refresh');await page.waitForSelector('#refresh:enabled');
  await page.click('[data-tab=strategy]');await page.selectOption('#flowChoice','f14');
  await page.click('#applyStrategy');await page.click('#yes');
- await page.waitForFunction(()=>document.querySelector('#activeStrategy').textContent==='ALT14');
+ await page.waitForFunction(()=>document.querySelector('#activeStrategy').textContent==='General');
  assert.equal(state.strategy,'f14');
  await page.check('#flowDiscord');await page.click('#applyStrategy');
  assert.match(await page.textContent('#reason'),/STUN/);
- await page.click('#yes');await page.waitForFunction(()=>document.querySelector('#activeStrategy').textContent==='ALT14 + Discord');
+ await page.click('#yes');await page.waitForFunction(()=>document.querySelector('#activeStrategy').textContent==='General + Discord');
  assert.equal(state.strategy,'f14d');
  await page.click('#restore');await page.click('#yes');
  await page.waitForFunction(()=>document.querySelector('#activeStrategy').textContent==='Original configuration');

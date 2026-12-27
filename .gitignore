@@ -9,3 +9,5 @@ dist/zapretui-0.3.2.tar.gz
 dist/zapretui-0.3.3.tar.gz
 .env
 .env.*
+
+.work/

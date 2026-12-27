@@ -1,6 +1,6 @@
 const preview=true;
 const now=Math.floor(Date.now()/1000);
-const sample={result:'ok',model:'RT-AX58U',engine:'zapret2',pid:'1842',mode:'list',wan:'eth0',tcp:'80,443,1984,5222,8443',udp:'443,590:600,1400,3478:3481',queue:'300',packets:'1725048',drops:'0',backlog:'2',stamp:now,
+const sample={result:'ok',model:'RT-AX58U',engine:'classic',pid:'1842',mode:'list',wan:'eth4',tcp:'80,443',udp:'443',queue:'300',packets:'1725048',drops:'0',backlog:'2',stamp:now,
  include:['discord.com','discord.gg','discordapp.net','youtube.com','youtu.be','googlevideo.com','ytimg.com','example.org'],exclude:['icloud.com','apple.com','openai.com'],
  history:[[now-3200,'start','ok'],[now-1280,'add','ok'],[now-837,'mode','ok']]};
 samples=[22,38,33,45,46,74,63,40,44,37,35,40,65,58,98,93,110,61,57,51,60,46,48,42,61,77,73,81,69,55,64].map((rate,i)=>[now-150+i*5,rate]);

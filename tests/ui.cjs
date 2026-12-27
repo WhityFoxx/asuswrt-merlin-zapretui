@@ -23,12 +23,12 @@ const {pathToFileURL}=require('node:url');
  assert(await p.isDisabled('#applyStrategy'));
  await p.fill('#tlsPos','7');
  const source=await p.inputValue('#generated');
- assert.match(source,/multisplit:pos=7,midsld/);
+ assert.match(source,/multisplit --dpi-desync-split-pos=7,midsld/);
  for(const bad of [source+' extra',source.replace('pos=7','pos=65'),source+'\nOTHER="arbitrary"','']){
    await p.fill('#generated',bad);
    assert(await p.isDisabled('#saveProfile')&&await p.isDisabled('#applyStrategy'));
  }
- const pasted=source.replace('multisplit:pos=7','multidisorder:pos=8').replace('repeats=6','repeats=9');
+ const pasted=source.replace('multisplit --dpi-desync-split-pos=7','multidisorder --dpi-desync-split-pos=8').replace('repeats=6','repeats=9');
  await p.fill('#generated',pasted);
  assert.equal(await p.inputValue('#tlsMethod'),'d');assert.equal(await p.inputValue('#quic'),'9');
  await p.click('#refresh');await p.waitForSelector('#refresh:enabled');
@@ -43,33 +43,33 @@ const {pathToFileURL}=require('node:url');
  assert.equal(await p.textContent('#activeStrategy'),'Custom strategy');
  await act('#restore');
  assert.equal(await p.textContent('#activeStrategy'),'Original configuration');
- assert.equal(await p.locator('#flowChoice option').count(),21);
+ assert.equal(await p.locator('#flowChoice option').count(),23);
  await p.click('#flowPrev');
- assert.equal(await p.inputValue('#flowChoice'),'f20');
+ assert.equal(await p.inputValue('#flowChoice'),'f22');
  await p.click('#flowNext');
  assert.equal(await p.inputValue('#generated'),'ZUI_ALT=f01');
- for(let i=1;i<=20;i++){
+ for(let i=1;i<=22;i++){
   const key='f'+String(i).padStart(2,'0');
   await p.selectOption('#flowChoice',key);
   assert.equal(await p.inputValue('#generated'),'ZUI_ALT='+key);
   assert.equal(await p.isDisabled('#applyStrategy'),false);
-  assert.match(await p.textContent('#flowRules'),/--payload=quic_initial/);
+  assert.match(await p.textContent('#flowRules'),/--dpi-desync-fake-quic/);
  }
  await p.selectOption('#flowChoice','f09');
- assert.match(await p.textContent('#flowRules'),/Googlevideo/);
+ assert.match(await p.textContent('#flowRules'),/YouTube/);
  await p.check('#flowDiscord');
  assert.match(await p.inputValue('#generated'),/ZUI_ALT=f09d\nTCP_PORTS=80,443,2053/);
- assert.match(await p.textContent('#flowRules'),/discord_ip_discovery/);
+ assert.match(await p.textContent('#flowRules'),/--dpi-desync-fake-discord/);
  await p.screenshot({path:'dist/Flowseal.png',fullPage:true});
  await p.setViewportSize({width:375,height:840});
  await p.selectOption('#flowChoice','f18');
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'ALT layout overflow');
  await p.setViewportSize({width:1100,height:940});
  await act('#applyStrategy');
- assert.equal(await p.textContent('#activeStrategy'),'FAKE TLS AUTO ALT4 + Discord');
+ assert.equal(await p.textContent('#activeStrategy'),'FAKE TLS AUTO + Discord');
  await p.click('[data-preset=mixed]');
  assert(await p.isEnabled('#tlsPos'));
- await p.fill('#generated','ZUI_ALT=f21');assert(await p.isDisabled('#applyStrategy'));
+ await p.fill('#generated','ZUI_ALT=f23');assert(await p.isDisabled('#applyStrategy'));
  await p.fill('#generated','ZUI_ALT=f07');assert.equal(await p.inputValue('#flowChoice'),'f07');
  await p.click('#discard');assert.equal(await p.inputValue('#flowChoice'),'f18');
  await act('#restore');

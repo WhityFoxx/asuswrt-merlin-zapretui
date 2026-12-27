@@ -165,7 +165,7 @@ function render(){
  text('device',(s.model||'ASUS')+'  /  Merlin');
  text('health',missing?'Engine not found':up?'Service running':'Service stopped');
  $('led').closest('.card').classList.toggle('off',!up);
- text('service',missing?'Mount Entware and check the installation':(s.engine==='classic'?'Zapret · nfqws':'Zapret 2 · nfqws2')+(up?'  /  PID '+s.pid:''));
+ text('service',missing?'Mount Entware and check the installation':'Zapret 1 · nfqws v72.13'+(up?'  /  PID '+s.pid:''));
  text('toggle',up?'Stop':'Start');icon($('toggle'),up?'stop':'start');$('toggle').classList.toggle('primary',!up);
  if(missing)notify(errors.missing,true);
  else if($('notice').textContent===errors.missing)notify('');
@@ -177,7 +177,7 @@ function render(){
  const signature=JSON.stringify([s.include,s.exclude]);
  if($('list')._sig!==signature){$('list')._sig=signature;renderList()}
  $('details').replaceChildren();
- for(const [name,value] of Object.entries({'Service':missing?'Not installed':s.engine==='classic'?'Zapret (classic)':s.resources?.managed?'Zapret 2 · bundled runtime':'nfqws2-keenetic','Interface':s.wan,'TCP ports':s.tcp,'UDP ports':s.udp,'Filter mode':s.mode,'Queue':s.packets===''?'Unavailable':'Connected'})){
+ for(const [name,value] of Object.entries({'Service':missing?'Not installed':'Zapret 1 · bundled runtime','Interface':s.wan,'TCP ports':s.tcp,'UDP ports':s.udp,'Filter mode':s.mode,'Queue':s.packets===''?'Unavailable':'Connected'})){
   $('details').append(element('dt',name),element('dd',value||'—'));
  }
  $('events').replaceChildren();
