@@ -1,0 +1,50 @@
+// Load the exact ASP from the tarball. Fake only the Merlin assets, POST and response.
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const assert=require('node:assert/strict');
+const {execFileSync}=require('node:child_process');
+const html=execFileSync('tar',['-xOf','dist/zapretui-0.3.0.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
+assert(!html.includes('const preview=true'));
+(async()=>{
+ const browser=await chromium.launch();
+ try{
+ const page=await browser.newPage();
+ page.setDefaultTimeout(7500);
+ const errors=[],calls=[];
+ page.on('pageerror',err=>errors.push(err));
+ const state={id:'initial',last:'none',stamp:1,model:'RT-AX58U',result:'ok',engine:'classic',pid:'222',mode:'list',queue:'200',packets:'1002',backlog:'0',drops:'0',include:[],exclude:[],history:[]};
+ state.strategy='base';
+ await page.route('**/*',async r=>{
+  const u=new URL(r.request().url());
+  assert.equal(u.hostname,'router.test');
+  if(u.pathname==='/user3.asp')return r.fulfill({contentType:'text/html',body:html});
+  if(u.pathname==='/user/zapretui/state.json')return r.fulfill({json:state});
+  if(u.pathname==='/applyapp.cgi'){
+    const body=JSON.parse(decodeURIComponent(r.request().postData()));
+    const token=body.rc_service;
+    assert.equal(body.action_mode,'apply');assert.match(token,/^restart_zui[0-9a-f]{8}[qmap]/);
+    if(token[19]==='p')state.strategy=token.slice(20).split('X')[1];
+    calls.push(token[19]);state.id=token.slice(11,19);state.stamp+=5;
+    if(token[19]==='m')state.mode=token.slice(20);
+    if(token[19]==='a')state.include.push(Buffer.from(token.slice(20),'base64url').toString());
+    return r.fulfill({json:{}});
+  }
+  const body=u.pathname==='/js/httpApi.js'?'window.show_menu=()=>{};window.httpApi={nvramSet:data=>fetch("/applyapp.cgi",{method:"POST",body:encodeURIComponent(JSON.stringify(data))})}':'';
+  return r.fulfill({contentType:u.pathname.endsWith('.css')?'text/css':'application/javascript',body});
+ });
+ await page.goto('http://router.test/user3.asp');
+ await page.waitForSelector('#toggle');
+ assert.equal(await page.textContent('#health'),'Service running');
+ await page.click('#openStrategy');await page.click('[data-preset=fake]');
+ assert.match(await page.textContent('#generated'),/--dpi-desync=fake,multisplit/);
+ await page.click('#applyStrategy');await page.click('#yes');
+ await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Done'));
+ assert.equal(state.strategy,'1-s-1-s-1-1-3-6');
+ await page.click('[data-tab=home]');
+ await page.selectOption('#mode','all');await page.click('#apply');await page.click('#yes');
+ await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Done'));
+ await page.click('#manage');await page.fill('#host','test.net');await page.click('#add');await page.click('#yes');
+ await page.waitForSelector('[aria-label="Remove test.net"]');
+ assert.equal(state.mode,'all');assert.deepEqual(state.include,['test.net']);assert.deepEqual(errors,[]);
+ console.log('Packaged ASP OK with mock Merlin API, events:',calls);
+ }finally{await browser.close()}
+})().catch(err=>{console.error(err);process.exitCode=1})

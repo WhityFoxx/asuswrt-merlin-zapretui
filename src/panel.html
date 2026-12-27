@@ -1,0 +1,108 @@
+<main id="zui">
+<header>
+  <div class="brand"><svg width="40" height="40" viewBox="0 0 42 42" aria-hidden="true"><path fill="currentColor" d="M3 9 10 2h30L15 29H5L23 9z"/><path fill="currentColor" d="m3 40 25-27h10L20 33h19l-7 7z"/></svg>
+  <div><h1>Zapret<span>UI</span></h1><div id="device">Asuswrt-Merlin</div></div></div>
+  <div class="tools"><span id="demo" hidden>Preview</span><button id="refresh" title="Refresh router data" aria-label="Refresh router data" data-icon="sync"></button></div>
+</header>
+<nav aria-label="ZapretUI sections">
+  <button data-tab="home" data-icon="dashboard" aria-selected="true">Overview</button>
+  <button data-tab="strategy" data-icon="filter">Strategies</button>
+  <button data-tab="domains" data-icon="globe">Domains</button>
+  <button data-tab="activity" data-icon="log">Activity</button>
+</nav>
+<div role="status" id="notice" hidden></div>
+<div id="loading">Connecting to Merlin…</div>
+<div id="content" hidden>
+<section id="home">
+<div class="status card">
+  <div><div class="row"><i id="led"></i><strong id="health">Checking service</strong></div><div class="fine" id="service"></div></div>
+  <div class="row"><button id="restart" class="button" data-icon="sync">Restart</button><button id="toggle" class="button"></button></div>
+</div>
+<button id="openStrategy" class="strategyRow"><span>Packet strategy</span><strong id="activeStrategy"></strong><span>Configure ›</span></button>
+<div class="card" id="memoryCard" hidden>
+  <div class="row between"><h2 data-icon="chip">Router resources</h2><span class="fine" id="memCaption"></span></div>
+  <div class="metrics">
+    <div><small>Zapret RSS</small><strong id="memZapret"></strong></div>
+    <div><small>Xray RSS</small><strong id="memXray"></strong></div>
+    <div><small>RAM available</small><strong id="memAvailable"></strong></div>
+    <div><small>Swap used</small><strong id="memSwap"></strong></div>
+  </div>
+  <div id="storageLine"></div>
+  <button id="firstDomain" class="link" hidden>Add your first included domain to start filtering →</button>
+</div>
+<div class="card chart">
+  <div class="row between"><h2>Queue activity</h2><span class="live" id="sample"></span></div>
+  <div class="reading"><b id="rate">—</b> <span>packets/s</span></div>
+  <div class="plot">
+    <svg viewBox="0 0 720 124" preserveAspectRatio="none" role="img" aria-label="Recent NFQUEUE packet rate">
+      <defs><linearGradient id="z-shade" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#36e0bc" stop-opacity=".34"/><stop offset="1" stop-color="#36e0bc" stop-opacity="0"/></linearGradient></defs>
+      <path d="M0 10H720M0 46H720M0 82H720M0 118H720" stroke="#30414f" stroke-dasharray="4 5"/>
+      <path id="area" fill="url(#z-shade)"/><path id="curve" fill="none" stroke="#40dfbd" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle id="tip" r="4" fill="#82ffe2" cx="715" cy="118"/>
+    </svg>
+    <div id="empty"></div>
+  </div>
+  <div class="axis"><span id="range"></span><span>Now</span></div>
+  <div class="metrics">
+   <div><small>Queue ID</small><strong id="queue"></strong></div>
+   <div><small>Packet counter</small><strong id="counter"></strong></div>
+   <div><small>Pending</small><strong id="backlog"></strong></div>
+   <div><small>Dropped</small><strong id="drops"></strong></div>
+  </div>
+</div>
+<div class="grid">
+  <div class="card"><h2 data-icon="filter">Filtering mode</h2>
+    <select id="mode" aria-label="Filtering mode"><option value="list">Hostlist only</option><option value="auto">Auto hostlist</option><option value="all">All domains</option><option value="custom" disabled>Custom configuration</option></select>
+    <p id="description"></p>
+    <button class="button primary" id="apply">Apply mode</button>
+  </div>
+  <div class="card"><h2 data-icon="globe">Domain lists</h2>
+    <button data-list="include" class="jumper">Included<span id="inc"></span></button>
+    <button data-list="exclude" class="jumper">Excluded<span id="exc"></span></button>
+    <button class="link" id="manage">Manage domains →</button>
+  </div>
+</div>
+</section>
+<section id="strategy" hidden>
+ <div class="card" id="strategyCard">
+  <div class="row between"><h2>Packet strategy</h2><span id="engineLabel"></span></div>
+  <p>Current setting <strong id="currentProfile"></strong></p>
+  <div class="presetRow">
+    <button data-preset="split"><strong>Split</strong><small>Split HTTP and TLS</small></button>
+    <button data-preset="mixed"><strong>Mixed</strong><small>Reorder TLS segments</small></button>
+    <button data-preset="fake"><strong>Fake + split</strong><small>Add TLS decoys</small></button>
+  </div>
+  <form id="strategyForm">
+    <fieldset id="editor">
+      <div class="setting"><label for="httpMethod">HTTP <small>TCP 80</small></label><select id="httpMethod"><option value="s">Multisplit</option><option value="d">Multidisorder</option></select><label class="inline">Position <input type="number" id="httpPos" min="1" max="64" required></label></div>
+      <div class="setting"><label for="tlsMethod">HTTPS <small>TCP 443</small></label><select id="tlsMethod"><option value="s">Multisplit</option><option value="d">Multidisorder</option></select><label class="inline">Position <input type="number" id="tlsPos" min="1" max="64" required></label></div>
+      <div class="setting"><label for="tlsFake">TLS fake packets</label><label class="inline">Repeats <input type="number" id="tlsFake" min="0" max="12" required></label><label class="inline"><input type="checkbox" id="mid"> Split at midsld</label></div>
+      <div class="setting"><label for="quic">QUIC <small>UDP 443</small></label><label class="inline">Repeats <input type="number" id="quic" min="0" max="16" required></label><small id="quicHint"></small></div>
+    </fieldset>
+    <p id="strategyHint"></p>
+    <details open><summary>Generated configuration</summary><pre id="generated"></pre></details>
+    <div class="row between profileTools"><select aria-label="Saved strategies" id="saved"><option value="">Saved in this browser</option></select><button type="button" class="link" id="saveProfile">Save as…</button><button type="button" id="deleteProfile" class="link">Delete</button></div>
+    <div class="row between editorActions"><button type="button" class="link" id="restore">Restore original</button><div class="row"><button type="button" class="button" id="discard">Reset draft</button><button type="submit" class="button primary" id="applyStrategy">Apply strategy</button></div></div>
+  </form>
+ </div>
+</section>
+<section id="domains" hidden>
+  <div class="card">
+   <div class="row between"><h2>Domain lists</h2><button class="link" id="export" data-icon="download">Export list</button></div>
+   <div class="seg"><button data-list="include">Included</button><button data-list="exclude">Excluded</button></div>
+   <p id="which"></p>
+   <form id="addForm" class="row"><input id="host" type="text" placeholder="example.com" maxlength="63" aria-label="Domain to add" autocomplete="off" required><button class="button primary" id="add">Add domain</button></form>
+   <div class="row between search"><b id="total"></b><input type="search" id="search" placeholder="Search domains" aria-label="Search domains"></div>
+   <div id="list"></div>
+   <div class="row between" id="pager"><button class="link" id="prev">← Previous</button><span id="page"></span><button class="link" id="next">Next →</button></div>
+   <p>Edits restart a running service. Only plain domain entries in the first 5,000 lines are displayed. Comments and other rules are preserved.</p>
+  </div>
+</section>
+<section id="activity" hidden>
+  <div class="card"><h2 data-icon="chip">Engine configuration</h2><dl id="details"></dl></div>
+  <div class="card"><h2 data-icon="log">Recent changes</h2><p>Last 12 actions from ZapretUI since the router booted.</p><div id="events"></div></div>
+</section>
+</div>
+<footer><span>ZapretUI &nbsp; 0.3.0</span><span id="time"></span></footer>
+<dialog id="confirm"><h2 id="question"></h2><p id="reason"></p><form method="dialog" class="row"><button value="cancel" class="button">Cancel</button><button value="yes" id="yes" class="button primary">Confirm</button></form></dialog>
+</main>

@@ -1,0 +1,134 @@
+#zui{--accent:#51e3c2;--muted:#9cafc1;--edge:#2b3b4b;--base:#101923;--card:#182530;color:#eff6fc;background:var(--base);font:14px/1.45 "Segoe UI",Arial,sans-serif;text-align:left;letter-spacing:normal;color-scheme:dark;padding:22px;border-radius:12px;max-width:950px;margin:auto}
+#zui *{box-sizing:border-box}
+#zui [hidden]{display:none!important}
+#zui button,#zui input,#zui select{font:inherit;color:inherit;margin:0;padding:0;border:0;background:none;cursor:pointer;width:auto;height:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:none}
+#zui :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#zui button:disabled{opacity:.42;cursor:default}
+#zui button:hover:enabled{color:var(--accent)}
+#zui h1,#zui h2,#zui p{margin:0;padding:0;color:inherit;line-height:1.3}
+#zui h1{font-size:25px;letter-spacing:-.9px;font-weight:650}
+#zui h1 span,#zui .brand svg,#zui .link,#zui .active{color:var(--accent)}
+#zui h2{font-size:16px;letter-spacing:-.2px;font-weight:600;display:flex;align-items:center;gap:9px}
+#zui h2 svg{color:var(--muted)}
+#zui .row,#zui .brand,#zui .tools,#zui header,#zui footer,#zui .status,#zui .axis,#zui nav{display:flex;align-items:center;gap:10px}
+#zui header,#zui footer,#zui .between,#zui .status,#zui .axis{justify-content:space-between}
+#zui .brand{gap:14px}
+#zui #device,#zui .fine,#zui small,#zui footer,#zui .axis,#zui #sample,#zui #pager,#zui .reading span{color:var(--muted);font-size:12px}
+#zui #demo{color:#ffcf80;background:#332f29;padding:4px 10px;border:1px solid #554838;border-radius:6px;font-size:12px}
+#zui #refresh,#zui .button{border:1px solid #3c5161;border-radius:8px;font-size:13px;font-weight:600;min-height:36px;padding:0 14px;white-space:nowrap}
+#zui #refresh{padding:0 9px}
+#zui .button.primary{color:#08241f;background:var(--accent);border-color:transparent}
+#zui .primary:enabled:hover{background:#84f7dc;color:#08241f}
+#zui nav{gap:25px;border-bottom:1px solid var(--edge);margin:14px 0 18px}
+#zui nav button{border-bottom:2px solid transparent;padding:12px 1px;color:var(--muted);margin-bottom:-1px;font-weight:500}
+#zui nav button[aria-selected=true]{color:var(--accent);border-color:var(--accent)}
+#zui .card{padding:20px;background:var(--card);border:1px solid var(--edge);border-radius:13px;margin:0 0 14px;min-width:0}
+#zui .status{background:linear-gradient(110deg,#163531,#182530 63%);border-color:#25504d;flex-wrap:wrap}
+#zui .status.off{background:var(--card);border-color:var(--edge)}
+#zui #health{font-size:17px;font-weight:600}
+#zui .fine{margin:3px 0 0 20px}
+#zui #led{width:10px;height:10px;border-radius:100%;background:var(--accent);box-shadow:0 0 0 4px #51e3c21a}
+#zui .off #led{background:#f8bc73;box-shadow:none}
+#zui .reading{margin-top:5px}
+#zui .reading b{font-size:32px;letter-spacing:-1px;font-weight:600}
+#zui .plot{position:relative;margin:3px 0}
+#zui .plot svg{display:block;width:100%;height:124px;overflow:visible}
+#zui #empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
+#zui .metrics{display:grid;grid-template-columns:1fr 1.4fr 1fr 1fr;margin-top:16px;border-top:1px solid var(--edge);padding-top:16px;gap:14px}
+#zui .metrics strong{display:block;font:600 18px/1.5 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+#zui .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#zui .grid .card{display:flex;align-items:flex-start;flex-direction:column}
+#zui .grid h2{margin-bottom:17px}
+#zui p{margin:12px 0;font-size:13px;line-height:1.5;color:var(--muted)}
+#zui input,#zui select{background:#101a24;border:1px solid #374857;border-radius:7px;min-width:0;padding:9px 12px;width:100%;color:#eaf1f8}
+#zui input{cursor:text}
+#zui #apply,#zui #manage{margin-top:auto}
+#zui .jumper{justify-content:space-between;width:100%;padding:10px 0;border-bottom:1px solid var(--edge)}
+#zui .jumper span{font-weight:600}
+#zui #manage{padding:18px 0 6px}
+#zui footer{padding-top:4px}
+#zui dialog{background:var(--card);color:white;border:1px solid #455b6e;max-width:min(385px,90vw);border-radius:14px;padding:22px;overflow-wrap:anywhere}
+#zui dialog::backdrop{background:#020a13ba}
+#zui dialog .row{justify-content:flex-end;margin-top:20px}
+#zui #notice{padding:12px 16px;margin:0 0 12px;background:#1a3e39;border-radius:8px}
+#zui #notice.warn{color:#ffd398;background:#372f23}
+#zui .seg{margin-top:20px;background:#101a24;display:flex;gap:4px;padding:4px;border-radius:8px}
+#zui .seg button{flex:1;padding:8px;border-radius:6px}
+#zui .seg .active{background:#233b43}
+#zui .search{margin:26px 0 10px}
+#zui #search{width:50%}
+#zui .item,#zui dl{display:grid;gap:12px;align-items:center;grid-template-columns:1fr auto}
+#zui .item{padding:11px 0;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+#zui dl{grid-template-columns:105px 1fr;margin:18px 0 0}
+#zui dd{overflow-wrap:anywhere;margin:0;font:13px/1.55 ui-monospace,monospace}
+#zui dt,#zui .item button{color:var(--muted)}
+#zui #pager{margin-top:15px}
+#zui{--base:#34434c;--card:#263640;--edge:#455761;--accent:#65d5fc;--muted:#bad0d9;background:#34434c;border-radius:4px;padding:18px 20px;font:14px/1.45 Arial,sans-serif}
+#zui .card{padding:16px;border-radius:5px;border-color:#485c67;margin-bottom:12px}
+#zui .brand svg{width:32px;height:32px}
+#zui .brand{gap:10px}
+#zui .status{background:#213d42;border-color:#406068}
+#zui .status #led{background:#58e5be}
+#zui .status.off #led{background:#f8bc73}
+#zui #refresh,#zui .button,#zui select,#zui input{border-radius:4px;border-color:#546973}
+#zui select,#zui input{background:#1b2b35;color:#fff}
+#zui .button.primary{color:#102633;background:#65d5fc}
+#zui .primary:enabled:hover{background:#9ee5ff}
+#zui .strategyRow{display:flex;width:100%;padding:12px 16px;margin-bottom:12px;background:#263640;border-radius:4px;border:1px solid #485c67}
+#zui .strategyRow strong{margin-right:auto;margin-left:10px;font-weight:500;color:#fff}
+#zui .strategyRow span:first-child{color:var(--muted)}
+#zui .strategyRow span:last-child,#zui #engineLabel{color:var(--accent);font-size:13px}
+#zui #currentProfile{margin-left:8px;color:#fff}
+#zui .presetRow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+#zui .presetRow button{display:grid;justify-content:start;padding:13px 10px;text-align:left;background:#1f303a;border:1px solid #506470;border-radius:5px;gap:4px}
+#zui .presetRow button[aria-pressed=true]{border-color:#65d5fc;background:#194557;color:var(--accent)}
+#zui fieldset{margin:0;border:1px solid #485c67;padding:0;min-width:0}
+#zui .setting{display:grid;grid-template-columns:1.13fr 1.15fr 1fr;align-items:center;gap:14px;padding:10px 12px}
+#zui .setting+.setting{border-top:1px solid #485c67}
+#zui .setting>label:first-child{font-weight:bold;display:flex;align-items:center;gap:9px}
+#zui .setting small{font-weight:400}
+#zui label.inline{display:flex;align-items:center;gap:10px;justify-content:flex-start;white-space:nowrap}
+#zui .setting input[type=number]{width:68px;padding:7px}
+#zui .setting input[type=checkbox]{width:17px;height:17px;padding:0;cursor:pointer;accent-color:var(--accent)}
+#zui summary{cursor:pointer;color:var(--accent);font-weight:bold;font-size:13px}
+#zui #generated{padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-family:Consolas,monospace;font-size:12px;border-radius:4px;background:#152630;color:#c7eaf6}
+#zui .profileTools{margin:15px 0;justify-content:flex-start;gap:17px}
+#zui #saved{width:52%;margin-right:auto}
+#zui .editorActions{border-top:1px solid var(--edge);padding-top:16px;flex-wrap:wrap}
+#zui .editorActions .row{flex-wrap:wrap}
+#zui .seg button.active{color:var(--accent)}
+#zui #strategyForm{margin:0}
+#zui #memoryCard .metrics{grid-template-columns:repeat(4,1fr);margin:12px 0;padding-top:10px}
+#zui #memoryCard .metrics strong{font-size:16px}
+#zui #memCaption{margin:0}
+#zui #storageLine{font-size:12px;color:var(--muted);line-height:1.55}
+#zui #firstDomain{margin-top:12px;text-align:left}
+@media(max-width:620px){
+#zui #memoryCard .metrics{grid-template-columns:repeat(2,1fr)}
+#zui{padding:14px;font-size:13px}
+#zui nav{gap:0;justify-content:space-between}
+#zui nav button{gap:4px}
+#zui .card{padding:15px}
+#zui .grid{display:block}
+#zui .metrics{grid-template-columns:1fr 1fr}
+#zui .plot svg{height:94px}
+#zui .status .row{gap:10px}
+#zui .status{gap:16px}
+#zui .brand{gap:9px}
+#zui .tools{gap:6px}
+#zui .axis,#zui footer,#zui #sample{font-size:11px}
+#zui nav button svg{display:none}
+#zui .presetRow{grid-template-columns:1fr;gap:6px}
+#zui .presetRow button{display:flex;justify-content:space-between}
+#zui .setting{grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+#zui .setting>label:first-child{grid-column:span 2}
+#zui .setting select{padding:7px 3px}
+#zui .setting input[type=number]{width:50px}
+#zui label.inline{gap:4px}
+#zui .strategyRow{flex-wrap:wrap;justify-content:space-between}
+#zui .strategyRow strong{margin:0}
+#zui .strategyRow span:last-child{display:none}
+#zui .profileTools{gap:10px}
+#zui .profileTools select{padding:8px 4px}
+#zui #strategyCard{padding:10px}
+}

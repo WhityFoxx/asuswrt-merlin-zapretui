@@ -1,0 +1,631 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZapretUI</title><style>body{background:#1d272e;margin:0;padding:16px 8px;color:#e4edf1;font:14px Arial,sans-serif}
+.shell{max-width:970px;margin:auto}
+.merlinBar,.merlinInfo,.merlinTabs{display:flex;align-items:center}
+.merlinBar{gap:20px;padding:12px 0;border-bottom:1px solid #485960}
+.merlinBar strong{font:bold italic 21px Arial;letter-spacing:-.7px}
+.merlinBar strong span,.merlinInfo b{color:#74c9e8}
+.merlinBar small{margin-left:auto;color:#b8cbd4}
+.merlinInfo{gap:16px;padding:12px 0 18px;font-size:12px;color:#b1c2ca}
+.merlinInfo span{margin-left:10px}
+.merlinGrid{display:grid;grid-template-columns:192px minmax(0,760px);gap:18px}
+.merlinGrid aside strong{display:block;color:#a6c1cc;padding:11px 12px;font-size:12px}
+.merlinGrid aside div{background:#34434c;padding:12px 16px;border-bottom:1px solid #1d272e;color:#e0e8ed}
+.merlinGrid aside .picked{background:#15789a;color:white;font-weight:bold;border-left:4px solid #70ddff;padding-left:12px}
+.merlinTabs{gap:3px}
+.merlinTabs>*{padding:10px 18px;font-size:13px;border-radius:4px 4px 0 0;background:#293941;color:#bfced5}
+.merlinTabs b{background:#34434c;color:#fff;box-shadow:inset 0 3px #61d5ff}
+#zui{box-sizing:border-box}
+@media(max-width:940px){.merlinGrid{display:block}.merlinGrid aside{display:none}.merlinTabs>*{padding:10px}.workspace{max-width:760px;margin:auto}}
+@media(max-width:620px){body{padding:0}.merlinInfo,.merlinTabs,.merlinBar{display:none}}
+</style><style>#zui{--accent:#51e3c2;--muted:#9cafc1;--edge:#2b3b4b;--base:#101923;--card:#182530;color:#eff6fc;background:var(--base);font:14px/1.45 "Segoe UI",Arial,sans-serif;text-align:left;letter-spacing:normal;color-scheme:dark;padding:22px;border-radius:12px;max-width:950px;margin:auto}
+#zui *{box-sizing:border-box}
+#zui [hidden]{display:none!important}
+#zui button,#zui input,#zui select{font:inherit;color:inherit;margin:0;padding:0;border:0;background:none;cursor:pointer;width:auto;height:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:none}
+#zui :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#zui button:disabled{opacity:.42;cursor:default}
+#zui button:hover:enabled{color:var(--accent)}
+#zui h1,#zui h2,#zui p{margin:0;padding:0;color:inherit;line-height:1.3}
+#zui h1{font-size:25px;letter-spacing:-.9px;font-weight:650}
+#zui h1 span,#zui .brand svg,#zui .link,#zui .active{color:var(--accent)}
+#zui h2{font-size:16px;letter-spacing:-.2px;font-weight:600;display:flex;align-items:center;gap:9px}
+#zui h2 svg{color:var(--muted)}
+#zui .row,#zui .brand,#zui .tools,#zui header,#zui footer,#zui .status,#zui .axis,#zui nav{display:flex;align-items:center;gap:10px}
+#zui header,#zui footer,#zui .between,#zui .status,#zui .axis{justify-content:space-between}
+#zui .brand{gap:14px}
+#zui #device,#zui .fine,#zui small,#zui footer,#zui .axis,#zui #sample,#zui #pager,#zui .reading span{color:var(--muted);font-size:12px}
+#zui #demo{color:#ffcf80;background:#332f29;padding:4px 10px;border:1px solid #554838;border-radius:6px;font-size:12px}
+#zui #refresh,#zui .button{border:1px solid #3c5161;border-radius:8px;font-size:13px;font-weight:600;min-height:36px;padding:0 14px;white-space:nowrap}
+#zui #refresh{padding:0 9px}
+#zui .button.primary{color:#08241f;background:var(--accent);border-color:transparent}
+#zui .primary:enabled:hover{background:#84f7dc;color:#08241f}
+#zui nav{gap:25px;border-bottom:1px solid var(--edge);margin:14px 0 18px}
+#zui nav button{border-bottom:2px solid transparent;padding:12px 1px;color:var(--muted);margin-bottom:-1px;font-weight:500}
+#zui nav button[aria-selected=true]{color:var(--accent);border-color:var(--accent)}
+#zui .card{padding:20px;background:var(--card);border:1px solid var(--edge);border-radius:13px;margin:0 0 14px;min-width:0}
+#zui .status{background:linear-gradient(110deg,#163531,#182530 63%);border-color:#25504d;flex-wrap:wrap}
+#zui .status.off{background:var(--card);border-color:var(--edge)}
+#zui #health{font-size:17px;font-weight:600}
+#zui .fine{margin:3px 0 0 20px}
+#zui #led{width:10px;height:10px;border-radius:100%;background:var(--accent);box-shadow:0 0 0 4px #51e3c21a}
+#zui .off #led{background:#f8bc73;box-shadow:none}
+#zui .reading{margin-top:5px}
+#zui .reading b{font-size:32px;letter-spacing:-1px;font-weight:600}
+#zui .plot{position:relative;margin:3px 0}
+#zui .plot svg{display:block;width:100%;height:124px;overflow:visible}
+#zui #empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
+#zui .metrics{display:grid;grid-template-columns:1fr 1.4fr 1fr 1fr;margin-top:16px;border-top:1px solid var(--edge);padding-top:16px;gap:14px}
+#zui .metrics strong{display:block;font:600 18px/1.5 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}
+#zui .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#zui .grid .card{display:flex;align-items:flex-start;flex-direction:column}
+#zui .grid h2{margin-bottom:17px}
+#zui p{margin:12px 0;font-size:13px;line-height:1.5;color:var(--muted)}
+#zui input,#zui select{background:#101a24;border:1px solid #374857;border-radius:7px;min-width:0;padding:9px 12px;width:100%;color:#eaf1f8}
+#zui input{cursor:text}
+#zui #apply,#zui #manage{margin-top:auto}
+#zui .jumper{justify-content:space-between;width:100%;padding:10px 0;border-bottom:1px solid var(--edge)}
+#zui .jumper span{font-weight:600}
+#zui #manage{padding:18px 0 6px}
+#zui footer{padding-top:4px}
+#zui dialog{background:var(--card);color:white;border:1px solid #455b6e;max-width:min(385px,90vw);border-radius:14px;padding:22px;overflow-wrap:anywhere}
+#zui dialog::backdrop{background:#020a13ba}
+#zui dialog .row{justify-content:flex-end;margin-top:20px}
+#zui #notice{padding:12px 16px;margin:0 0 12px;background:#1a3e39;border-radius:8px}
+#zui #notice.warn{color:#ffd398;background:#372f23}
+#zui .seg{margin-top:20px;background:#101a24;display:flex;gap:4px;padding:4px;border-radius:8px}
+#zui .seg button{flex:1;padding:8px;border-radius:6px}
+#zui .seg .active{background:#233b43}
+#zui .search{margin:26px 0 10px}
+#zui #search{width:50%}
+#zui .item,#zui dl{display:grid;gap:12px;align-items:center;grid-template-columns:1fr auto}
+#zui .item{padding:11px 0;border-top:1px solid var(--edge);overflow-wrap:anywhere}
+#zui dl{grid-template-columns:105px 1fr;margin:18px 0 0}
+#zui dd{overflow-wrap:anywhere;margin:0;font:13px/1.55 ui-monospace,monospace}
+#zui dt,#zui .item button{color:var(--muted)}
+#zui #pager{margin-top:15px}
+#zui{--base:#34434c;--card:#263640;--edge:#455761;--accent:#65d5fc;--muted:#bad0d9;background:#34434c;border-radius:4px;padding:18px 20px;font:14px/1.45 Arial,sans-serif}
+#zui .card{padding:16px;border-radius:5px;border-color:#485c67;margin-bottom:12px}
+#zui .brand svg{width:32px;height:32px}
+#zui .brand{gap:10px}
+#zui .status{background:#213d42;border-color:#406068}
+#zui .status #led{background:#58e5be}
+#zui .status.off #led{background:#f8bc73}
+#zui #refresh,#zui .button,#zui select,#zui input{border-radius:4px;border-color:#546973}
+#zui select,#zui input{background:#1b2b35;color:#fff}
+#zui .button.primary{color:#102633;background:#65d5fc}
+#zui .primary:enabled:hover{background:#9ee5ff}
+#zui .strategyRow{display:flex;width:100%;padding:12px 16px;margin-bottom:12px;background:#263640;border-radius:4px;border:1px solid #485c67}
+#zui .strategyRow strong{margin-right:auto;margin-left:10px;font-weight:500;color:#fff}
+#zui .strategyRow span:first-child{color:var(--muted)}
+#zui .strategyRow span:last-child,#zui #engineLabel{color:var(--accent);font-size:13px}
+#zui #currentProfile{margin-left:8px;color:#fff}
+#zui .presetRow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+#zui .presetRow button{display:grid;justify-content:start;padding:13px 10px;text-align:left;background:#1f303a;border:1px solid #506470;border-radius:5px;gap:4px}
+#zui .presetRow button[aria-pressed=true]{border-color:#65d5fc;background:#194557;color:var(--accent)}
+#zui fieldset{margin:0;border:1px solid #485c67;padding:0;min-width:0}
+#zui .setting{display:grid;grid-template-columns:1.13fr 1.15fr 1fr;align-items:center;gap:14px;padding:10px 12px}
+#zui .setting+.setting{border-top:1px solid #485c67}
+#zui .setting>label:first-child{font-weight:bold;display:flex;align-items:center;gap:9px}
+#zui .setting small{font-weight:400}
+#zui label.inline{display:flex;align-items:center;gap:10px;justify-content:flex-start;white-space:nowrap}
+#zui .setting input[type=number]{width:68px;padding:7px}
+#zui .setting input[type=checkbox]{width:17px;height:17px;padding:0;cursor:pointer;accent-color:var(--accent)}
+#zui summary{cursor:pointer;color:var(--accent);font-weight:bold;font-size:13px}
+#zui #generated{padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;font-family:Consolas,monospace;font-size:12px;border-radius:4px;background:#152630;color:#c7eaf6}
+#zui .profileTools{margin:15px 0;justify-content:flex-start;gap:17px}
+#zui #saved{width:52%;margin-right:auto}
+#zui .editorActions{border-top:1px solid var(--edge);padding-top:16px;flex-wrap:wrap}
+#zui .editorActions .row{flex-wrap:wrap}
+#zui .seg button.active{color:var(--accent)}
+#zui #strategyForm{margin:0}
+#zui #memoryCard .metrics{grid-template-columns:repeat(4,1fr);margin:12px 0;padding-top:10px}
+#zui #memoryCard .metrics strong{font-size:16px}
+#zui #memCaption{margin:0}
+#zui #storageLine{font-size:12px;color:var(--muted);line-height:1.55}
+#zui #firstDomain{margin-top:12px;text-align:left}
+@media(max-width:620px){
+#zui #memoryCard .metrics{grid-template-columns:repeat(2,1fr)}
+#zui{padding:14px;font-size:13px}
+#zui nav{gap:0;justify-content:space-between}
+#zui nav button{gap:4px}
+#zui .card{padding:15px}
+#zui .grid{display:block}
+#zui .metrics{grid-template-columns:1fr 1fr}
+#zui .plot svg{height:94px}
+#zui .status .row{gap:10px}
+#zui .status{gap:16px}
+#zui .brand{gap:9px}
+#zui .tools{gap:6px}
+#zui .axis,#zui footer,#zui #sample{font-size:11px}
+#zui nav button svg{display:none}
+#zui .presetRow{grid-template-columns:1fr;gap:6px}
+#zui .presetRow button{display:flex;justify-content:space-between}
+#zui .setting{grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+#zui .setting>label:first-child{grid-column:span 2}
+#zui .setting select{padding:7px 3px}
+#zui .setting input[type=number]{width:50px}
+#zui label.inline{gap:4px}
+#zui .strategyRow{flex-wrap:wrap;justify-content:space-between}
+#zui .strategyRow strong{margin:0}
+#zui .strategyRow span:last-child{display:none}
+#zui .profileTools{gap:10px}
+#zui .profileTools select{padding:8px 4px}
+#zui #strategyCard{padding:10px}
+}
+</style></head><body><div class="shell">
+<div class="merlinBar"><strong>ASUSWRT<span>-Merlin</span></strong><span>RT-AX58U</span><small>Offline layout preview</small></div>
+<div class="merlinInfo">Operation mode &nbsp; <b>Wireless router</b> <span>Firmware &nbsp; <b>Merlin 388</b></span></div>
+<div class="merlinGrid">
+<aside aria-label="Illustrative Merlin sidebar">
+  <strong>General</strong>
+  <div>Network Map</div><div>AiMesh</div><div>Guest Network</div><div>AiProtection</div><div>Adaptive QoS</div><div>Traffic Analyzer</div><div>USB Application</div>
+  <strong>Advanced Settings</strong>
+  <div>Wireless</div><div>LAN</div><div>WAN</div><div>IPv6</div><div class="picked">VPN</div><div>Firewall</div><div>Administration</div><div>System Log</div><div>Network Tools</div>
+</aside>
+<div class="workspace">
+<div class="merlinTabs" aria-label="Illustrative Merlin tabs"><span>VPN Server</span><span>VPN Client</span><span>VPN Director</span><span>Instant Guard</span><b>Zapret</b></div>
+<main id="zui">
+<header>
+  <div class="brand"><svg width="40" height="40" viewBox="0 0 42 42" aria-hidden="true"><path fill="currentColor" d="M3 9 10 2h30L15 29H5L23 9z"/><path fill="currentColor" d="m3 40 25-27h10L20 33h19l-7 7z"/></svg>
+  <div><h1>Zapret<span>UI</span></h1><div id="device">Asuswrt-Merlin</div></div></div>
+  <div class="tools"><span id="demo" hidden>Preview</span><button id="refresh" title="Refresh router data" aria-label="Refresh router data" data-icon="sync"></button></div>
+</header>
+<nav aria-label="ZapretUI sections">
+  <button data-tab="home" data-icon="dashboard" aria-selected="true">Overview</button>
+  <button data-tab="strategy" data-icon="filter">Strategies</button>
+  <button data-tab="domains" data-icon="globe">Domains</button>
+  <button data-tab="activity" data-icon="log">Activity</button>
+</nav>
+<div role="status" id="notice" hidden></div>
+<div id="loading">Connecting to Merlin…</div>
+<div id="content" hidden>
+<section id="home">
+<div class="status card">
+  <div><div class="row"><i id="led"></i><strong id="health">Checking service</strong></div><div class="fine" id="service"></div></div>
+  <div class="row"><button id="restart" class="button" data-icon="sync">Restart</button><button id="toggle" class="button"></button></div>
+</div>
+<button id="openStrategy" class="strategyRow"><span>Packet strategy</span><strong id="activeStrategy"></strong><span>Configure ›</span></button>
+<div class="card" id="memoryCard" hidden>
+  <div class="row between"><h2 data-icon="chip">Router resources</h2><span class="fine" id="memCaption"></span></div>
+  <div class="metrics">
+    <div><small>Zapret RSS</small><strong id="memZapret"></strong></div>
+    <div><small>Xray RSS</small><strong id="memXray"></strong></div>
+    <div><small>RAM available</small><strong id="memAvailable"></strong></div>
+    <div><small>Swap used</small><strong id="memSwap"></strong></div>
+  </div>
+  <div id="storageLine"></div>
+  <button id="firstDomain" class="link" hidden>Add your first included domain to start filtering →</button>
+</div>
+<div class="card chart">
+  <div class="row between"><h2>Queue activity</h2><span class="live" id="sample"></span></div>
+  <div class="reading"><b id="rate">—</b> <span>packets/s</span></div>
+  <div class="plot">
+    <svg viewBox="0 0 720 124" preserveAspectRatio="none" role="img" aria-label="Recent NFQUEUE packet rate">
+      <defs><linearGradient id="z-shade" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#36e0bc" stop-opacity=".34"/><stop offset="1" stop-color="#36e0bc" stop-opacity="0"/></linearGradient></defs>
+      <path d="M0 10H720M0 46H720M0 82H720M0 118H720" stroke="#30414f" stroke-dasharray="4 5"/>
+      <path id="area" fill="url(#z-shade)"/><path id="curve" fill="none" stroke="#40dfbd" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      <circle id="tip" r="4" fill="#82ffe2" cx="715" cy="118"/>
+    </svg>
+    <div id="empty"></div>
+  </div>
+  <div class="axis"><span id="range"></span><span>Now</span></div>
+  <div class="metrics">
+   <div><small>Queue ID</small><strong id="queue"></strong></div>
+   <div><small>Packet counter</small><strong id="counter"></strong></div>
+   <div><small>Pending</small><strong id="backlog"></strong></div>
+   <div><small>Dropped</small><strong id="drops"></strong></div>
+  </div>
+</div>
+<div class="grid">
+  <div class="card"><h2 data-icon="filter">Filtering mode</h2>
+    <select id="mode" aria-label="Filtering mode"><option value="list">Hostlist only</option><option value="auto">Auto hostlist</option><option value="all">All domains</option><option value="custom" disabled>Custom configuration</option></select>
+    <p id="description"></p>
+    <button class="button primary" id="apply">Apply mode</button>
+  </div>
+  <div class="card"><h2 data-icon="globe">Domain lists</h2>
+    <button data-list="include" class="jumper">Included<span id="inc"></span></button>
+    <button data-list="exclude" class="jumper">Excluded<span id="exc"></span></button>
+    <button class="link" id="manage">Manage domains →</button>
+  </div>
+</div>
+</section>
+<section id="strategy" hidden>
+ <div class="card" id="strategyCard">
+  <div class="row between"><h2>Packet strategy</h2><span id="engineLabel"></span></div>
+  <p>Current setting <strong id="currentProfile"></strong></p>
+  <div class="presetRow">
+    <button data-preset="split"><strong>Split</strong><small>Split HTTP and TLS</small></button>
+    <button data-preset="mixed"><strong>Mixed</strong><small>Reorder TLS segments</small></button>
+    <button data-preset="fake"><strong>Fake + split</strong><small>Add TLS decoys</small></button>
+  </div>
+  <form id="strategyForm">
+    <fieldset id="editor">
+      <div class="setting"><label for="httpMethod">HTTP <small>TCP 80</small></label><select id="httpMethod"><option value="s">Multisplit</option><option value="d">Multidisorder</option></select><label class="inline">Position <input type="number" id="httpPos" min="1" max="64" required></label></div>
+      <div class="setting"><label for="tlsMethod">HTTPS <small>TCP 443</small></label><select id="tlsMethod"><option value="s">Multisplit</option><option value="d">Multidisorder</option></select><label class="inline">Position <input type="number" id="tlsPos" min="1" max="64" required></label></div>
+      <div class="setting"><label for="tlsFake">TLS fake packets</label><label class="inline">Repeats <input type="number" id="tlsFake" min="0" max="12" required></label><label class="inline"><input type="checkbox" id="mid"> Split at midsld</label></div>
+      <div class="setting"><label for="quic">QUIC <small>UDP 443</small></label><label class="inline">Repeats <input type="number" id="quic" min="0" max="16" required></label><small id="quicHint"></small></div>
+    </fieldset>
+    <p id="strategyHint"></p>
+    <details open><summary>Generated configuration</summary><pre id="generated"></pre></details>
+    <div class="row between profileTools"><select aria-label="Saved strategies" id="saved"><option value="">Saved in this browser</option></select><button type="button" class="link" id="saveProfile">Save as…</button><button type="button" id="deleteProfile" class="link">Delete</button></div>
+    <div class="row between editorActions"><button type="button" class="link" id="restore">Restore original</button><div class="row"><button type="button" class="button" id="discard">Reset draft</button><button type="submit" class="button primary" id="applyStrategy">Apply strategy</button></div></div>
+  </form>
+ </div>
+</section>
+<section id="domains" hidden>
+  <div class="card">
+   <div class="row between"><h2>Domain lists</h2><button class="link" id="export" data-icon="download">Export list</button></div>
+   <div class="seg"><button data-list="include">Included</button><button data-list="exclude">Excluded</button></div>
+   <p id="which"></p>
+   <form id="addForm" class="row"><input id="host" type="text" placeholder="example.com" maxlength="63" aria-label="Domain to add" autocomplete="off" required><button class="button primary" id="add">Add domain</button></form>
+   <div class="row between search"><b id="total"></b><input type="search" id="search" placeholder="Search domains" aria-label="Search domains"></div>
+   <div id="list"></div>
+   <div class="row between" id="pager"><button class="link" id="prev">← Previous</button><span id="page"></span><button class="link" id="next">Next →</button></div>
+   <p>Edits restart a running service. Only plain domain entries in the first 5,000 lines are displayed. Comments and other rules are preserved.</p>
+  </div>
+</section>
+<section id="activity" hidden>
+  <div class="card"><h2 data-icon="chip">Engine configuration</h2><dl id="details"></dl></div>
+  <div class="card"><h2 data-icon="log">Recent changes</h2><p>Last 12 actions from ZapretUI since the router booted.</p><div id="events"></div></div>
+</section>
+</div>
+<footer><span>ZapretUI &nbsp; 0.3.0</span><span id="time"></span></footer>
+<dialog id="confirm"><h2 id="question"></h2><p id="reason"></p><form method="dialog" class="row"><button value="cancel" class="button">Cancel</button><button value="yes" id="yes" class="button primary">Confirm</button></form></dialog>
+</main>
+
+</div></div></div>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id), all=selector=>document.querySelectorAll('#zui '+selector);
+const text=(id,value)=>{$(id).textContent=value};
+const icons={
+ sync:'M20 5v6h-6 M4 19v-6h6 M20 11a8 8 0 0 0-14-4 M4 13a8 8 0 0 0 14 4',
+ dashboard:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M3 12h18 M12 3q-8 9 0 18q8-9 0-18',
+ log:'M3 12h4l3-8 4 16 3-8h4',
+ filter:'M3 7h3m4 0h11 M3 17h11m4 0h3 M6 5h4v4H6z M14 15h4v4h-4z',
+ chip:'M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+ download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+ stop:'M6 6h12v12H6z',start:'M7 4v16l13-8z'
+};
+function icon(el,name){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
+ for(const [k,v] of Object.entries({width:17,height:17,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':true}))svg.setAttribute(k,v);
+ p.setAttribute('d',icons[name]);svg.append(p);el.prepend(svg);
+}
+all('[data-icon]').forEach(el=>icon(el,el.dataset.icon));
+const labels={start:'Start service',stop:'Stop service',restart:'Restart service',mode:'Change mode',add:'Include domain',omit:'Exclude domain',del:'Remove inclusion',undo:'Remove exclusion'};
+const descriptions={list:'Process only domains on the included list. Exclusions take priority.',all:'Process matching traffic for every domain except exclusions.',auto:'Use your included domains and let the engine learn additional blocked hosts.',custom:'Custom filter detected. Mode editing is disabled to preserve your settings.'};
+const errors={missing:'No supported service detected. Mount Entware or install a supported Zapret engine first.',disabled:'Enable NFQWS_ENABLE=1 in the classic Zapret configuration first.',invalid:'Invalid request or unsupported domain.',duplicate:'Domain already listed.',conflict:'Remove this domain from the other list first.',large:'This list is too large to edit here.',changed:'Configuration changed. Refresh and retry.',readonly:'The list or configuration is missing, linked or read-only.',custom:'This custom configuration cannot be edited here.',write:'Could not save. Check free space and permissions.',rollback:'Restart failed. Restored the previous configuration and service.',recovery:'Automatic recovery failed. Check the service and its .zui-backup file over SSH.',service:'Service action failed. Check /tmp/zapretui/service.log on the router.'};
+const codes={read:'q',start:'s',stop:'t',restart:'r',mode:'m',add:'a',omit:'b',del:'d',undo:'e'};
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+let state,busy=false,list='include',page=0,dirty=false,previous=null,samples=[],offline=false,editing=false;
+const preview=true;
+const now=Math.floor(Date.now()/1000);
+const sample={model:'RT-AX58U',engine:'zapret2',pid:'1842',mode:'list',wan:'eth0',tcp:'80,443,1984,5222,8443',udp:'443,590:600,1400,3478:3481',queue:'300',packets:'1725048',drops:'0',backlog:'2',stamp:now,
+ include:['discord.com','discord.gg','discordapp.net','youtube.com','youtu.be','googlevideo.com','ytimg.com','example.org'],exclude:['icloud.com','apple.com','openai.com'],
+ history:[[now-3200,'start','ok'],[now-1280,'add','ok'],[now-837,'mode','ok']]};
+samples=[22,38,33,45,46,74,63,40,44,37,35,40,65,58,98,93,110,61,57,51,60,46,48,42,61,77,73,81,69,55,64].map((rate,i)=>[now-150+i*5,rate]);
+sample.strategy='base';
+sample.resources={total:499712,available:159744,swap:2097152,swapUsed:5120,zapret:6656,xray:42000,optFree:56421376,jffsFree:56320,footprint:520,managed:1};
+async function send(op,arg){
+ if(op!=='read')await sleep(180);
+ const t=Math.floor(Date.now()/1000);
+ if(op==='mode')sample.mode=arg;
+ if(op==='strategy')sample.strategy=arg.split('X')[1];
+ if(op==='stop'){sample.pid='';sample.packets='';sample.backlog='';sample.drops=''}
+ if(op==='start'||op==='restart'){sample.pid=String(2000+t%5000);sample.packets='0';sample.drops='0';sample.backlog='0'}
+ for(const [key,add,remove] of [['include','add','del'],['exclude','omit','undo']]){
+  if(op===add)sample[key].unshift(arg);
+  if(op===remove)sample[key]=sample[key].filter(x=>x!==arg);
+ }
+ if(op!=='read')sample.history=sample.history.concat([[t,op,'ok']]).slice(-12);
+ if(sample.pid&&sample.stamp<t&&op==='read'){
+  sample.packets=String(+sample.packets+(t-sample.stamp)*Math.round(58+26*Math.sin(t/12)+Math.random()*18));
+  sample.backlog=String(Math.floor(Math.random()*4));
+ }
+ sample.stamp=t;
+ sample.resources.zapret=sample.pid?6656:0;
+ return JSON.parse(JSON.stringify(sample));
+}
+
+labels.strategy='Apply strategy';codes.strategy='p';
+errors.unsupported='Unsupported configuration. Check the original strategy, Lua library and required blobs.';
+let draftKey='',editorLocked=true;
+function presets(){
+ const v=state.engine==='classic'?'1':'2';
+ return {split:v+'-s-1-s-1-0-0-0',mixed:v+'-s-2-d-1-1-0-0',fake:v+'-s-1-s-1-1-3-6'};
+}
+function strategyName(code){
+ if(code==='base')return 'Original configuration';
+ if(!code||code==='unavailable')return 'Unavailable';
+ for(const [key,val] of Object.entries(presets()))if(val===code)return document.querySelector('#zui [data-preset="'+key+'"] strong').textContent;
+ return 'Custom strategy';
+}
+function validTuple(code){
+ return typeof code==='string' && code[0]===presets().split[0] && /^[12]-[sd]-([1-9]|[1-5]\d|6[0-4])-[sd]-([1-9]|[1-5]\d|6[0-4])-[01]-([0-9]|1[0-2])-([0-9]|1[0-6])$/.test(code);
+}
+function draft(){
+ const fields=['httpMethod','httpPos','tlsMethod','tlsPos','mid','tlsFake','quic'];
+ return [presets().split[0],...fields.map(id=>id==='mid'?Number($(id).checked):$(id).value)].join('-');
+}
+function loadDraft(code){
+ const [,h,hp,t,tp,m,f,q]=(validTuple(code)?code:presets().split).split('-');
+ $('httpMethod').value=h;$('tlsMethod').value=t;
+ $('httpPos').value=hp;$('tlsPos').value=tp;$('mid').checked=m==='1';
+ $('tlsFake').value=f;$('quic').value=q;
+ updateDraft();
+}
+function generate(code){
+ const [v,hm,hp,tm,tp,m,f,q]=code.split('-');
+ const h=hm==='s'?'multisplit':'multidisorder',s=tm==='s'?'multisplit':'multidisorder',pos=tp+(m==='1'?',midsld':'');
+ if(v==='2'){
+  let out='NFQWS_ARGS="--filter-tcp=80,443 --filter-l7=http,tls\n--payload=http_req --lua-desync='+h+':pos='+hp+'\n--payload=tls_client_hello';
+  if(+f)out+=' --lua-desync=fake:blob=tls_clienthello:tcp_seq=10000:repeats='+f;
+  out+=' --lua-desync='+s+':pos='+pos+'"';
+  if(+q)out+='\nNFQWS_ARGS_QUIC="--filter-udp=443 --filter-l7=quic --payload=quic_initial --lua-desync=fake:blob=quic_initial:repeats='+q+'"';
+  return out;
+ }
+ let out='NFQWS_OPT="--filter-tcp=80 --dpi-desync='+h+' --dpi-desync-split-pos='+hp+' <HOSTLIST> --new\n--filter-tcp=443 --dpi-desync='+(+f?'fake,':'')+s+' --dpi-desync-split-pos='+pos;
+ if(+f)out+=' --dpi-desync-fooling=badseq --dpi-desync-repeats='+f;
+ out+=' <HOSTLIST>';
+ if(+q)out+=' --new\n--filter-udp=443 --dpi-desync=fake --dpi-desync-repeats='+q+' <HOSTLIST_NOAUTO>';
+ return out+'"';
+}
+function updateDraft(){
+ const code=draft(),valid=validTuple(code);
+ text('generated',valid?generate(code):'Use positions 1–64, TLS repeats 0–12 and QUIC repeats 0–16.');
+ for(const el of all('[data-preset]'))el.setAttribute('aria-pressed',presets()[el.dataset.preset]===code);
+ $('applyStrategy').disabled=editorLocked||!valid||code===state.strategy;
+ $('saveProfile').disabled=editorLocked||!valid;
+ $('deleteProfile').disabled=editorLocked||!$('saved').value;
+}
+function strategyControls(disabled){
+ editorLocked=disabled||!state||!(state.strategy==='base'||validTuple(state.strategy));
+ $('editor').disabled=editorLocked;
+ for(const el of all('[data-preset],#saved,#discard'))el.disabled=editorLocked;
+ $('restore').disabled=editorLocked||state.strategy==='base';
+ if(state)updateDraft();
+}
+function storeKey(){return 'zapretui.profiles.'+state.engine}
+function savedProfiles(){
+ try{
+  const arr=JSON.parse(localStorage.getItem(storeKey())||'[]');
+  return arr.filter(p=>p&&typeof p.name==='string'&&validTuple(p.code)).slice(0,40);
+ }catch{return []}
+}
+function populate(selected=''){
+ const sel=$('saved');sel.replaceChildren(new Option('Saved in this browser',''));
+ for(const p of savedProfiles())sel.add(new Option(p.name,p.name));
+ sel.value=selected;
+}
+function writeProfiles(entries,selected){
+ try{localStorage.setItem(storeKey(),JSON.stringify(entries));populate(selected);updateDraft()}
+ catch{notify('Browser storage is unavailable.',true)}
+}
+function renderStrategy(){
+ const key=state.engine+':'+state.strategy;
+ if(draftKey!==key){
+  draftKey=key;populate();loadDraft(state.strategy);
+ }
+ text('activeStrategy',strategyName(state.strategy));text('currentProfile',strategyName(state.strategy));
+ const classic=state.engine==='classic';
+ text('engineLabel',classic?'Zapret · nfqws':state.engine==='missing'?'Offline':'Zapret 2 · nfqws2');
+ text('quicHint',classic?'0 disables the UDP profile':'0 keeps original UDP rules');
+ text('strategyHint',state.strategy==='unavailable'?'Review the configuration over SSH. The managed section may have changed.':
+  'Positions count bytes from the start. Set TLS repeats to zero to disable decoys. '+(classic?'Applying replaces all NFQWS_OPT profiles with the rules below.':'Applying limits the main TCP profile to HTTP and TLS on ports 80 and 443. Positive QUIC repeats also replace the UDP 443 profile.')+' Firewall ports stay unchanged.');
+}
+$('openStrategy').onclick=()=>tab('strategy');
+$('editor').oninput=()=>{$('saved').value='';updateDraft()};
+all('[data-preset]').forEach(el=>el.onclick=()=>{$('saved').value='';loadDraft(presets()[el.dataset.preset])});
+$('discard').onclick=()=>{$('saved').value='';loadDraft(state.strategy)};
+$('restore').onclick=()=>request('strategy',state.strategy+'Xbase');
+$('strategyForm').onsubmit=e=>{
+ e.preventDefault();
+ if(!editorLocked&&validTuple(draft())&&draft()!==state.strategy)request('strategy',state.strategy+'X'+draft());
+};
+$('saved').onchange=()=>{
+ const hit=savedProfiles().find(p=>p.name===$('saved').value);
+ if(hit)loadDraft(hit.code);else updateDraft();
+};
+$('saveProfile').onclick=()=>{
+ const name=(prompt('Name this strategy for this browser (up to 40 characters).',$('saved').value)||'').trim();
+ if(!name)return;
+ if(name.length>40)return notify('Use a name up to 40 characters.',true);
+ const entries=savedProfiles(),others=entries.filter(p=>p.name!==name);
+ if(entries.length!==others.length&&!confirm('Replace the saved strategy “'+name+'”?'))return;
+ if(others.length>=40)return notify('Delete one of the 40 saved strategies first.',true);
+ writeProfiles([...others,{name,code:draft()}],name);
+};
+$('deleteProfile').onclick=()=>{
+ const name=$('saved').value;
+ if(name&&confirm('Delete “'+name+'” from this browser?'))writeProfiles(savedProfiles().filter(p=>p.name!==name),'');
+};
+
+errors.empty='Include at least one domain before starting in hostlist mode.';
+errors.lastdomain='Stop the service before removing the last included domain.';
+function renderResources(s){
+ const r=s.resources;
+ $('memoryCard').hidden=!r;
+ if(!r)return;
+ const size=n=>n>=1048576?(n/1048576).toFixed(1)+' GiB':n>=1024?(n/1024).toFixed(1)+' MiB':n+' KiB';
+ text('memCaption',preview?'Simulated values':r.total?size(r.total)+' usable RAM':'Memory');
+ text('memZapret',r.zapret?size(r.zapret):s.pid?'—':'Stopped');
+ text('memXray',r.xray?size(r.xray):'Not detected');
+ text('memAvailable',r.available?size(r.available):'—');
+ text('memSwap',r.swap?size(r.swapUsed):'Inactive');
+ text('storageLine',[(r.managed?'Engine on USB '+size(r.footprint):''),'/opt free '+size(r.optFree),'JFFS free '+size(r.jffsFree),'Swap total '+size(r.swap)].filter(Boolean).join('   ·   '));
+ $('firstDomain').hidden=!(r.managed&&s.mode==='list'&&!s.include.length);
+}
+$('firstDomain').onclick=()=>{choose('include');$('host').focus()};
+function notify(msg,warn=false){
+ text('notice',msg);$('notice').hidden=!msg;$('notice').className=warn?'warn':'';
+}
+function tab(name){
+ if(!editing&&!$('notice').classList.contains('warn'))notify('');
+ for(const el of all('[data-tab]'))el.setAttribute('aria-selected',el.dataset.tab===name);
+ for(const id of ['home','strategy','domains','activity'])$(id).hidden=name!==id;
+}
+function confirmChange(op,arg){
+ notify('');
+ text('question',labels[op]+(arg?' · '+arg:'')+'?');
+ if(op==='strategy') text('question',arg.endsWith('Xbase')?'Restore the original packet strategy?':'Apply '+strategyName(arg.split('X')[1])+'?');
+ text('reason',op==='stop'?'Filtering will stop until the service starts again.':op==='start'?'Start the installed service using its saved configuration.':state.pid?'This will restart Zapret and may briefly interrupt connections.':'Changes take effect when the service next starts.');
+ const box=$('confirm');box.returnValue='cancel';
+ return new Promise(resolve=>{box.onclose=()=>resolve(box.returnValue==='yes');box.showModal()});
+}
+function controls(){
+ const disabled=!state||offline||editing||state.engine==='missing';
+ for(const id of ['add','restart','toggle','mode','apply'])$(id).disabled=disabled;
+ if(!disabled){
+   $('restart').disabled=!state.pid;
+   $('mode').disabled=state.mode==='custom';
+   $('apply').disabled=$('mode').disabled||$('mode').value===state.mode;
+ }
+ for(const btn of all('#list button'))btn.disabled=disabled;
+ $('refresh').disabled=busy;
+ strategyControls(disabled);
+}
+async function request(op='read',arg=''){
+ if(busy&&!editing&&op!=='read'){
+   while(busy)await sleep(60);
+   if(offline)return;
+ }
+ if(busy||$('confirm').open)return;
+ if(op!=='read'&&!await confirmChange(op,arg))return;
+ busy=true;editing=op!=='read';controls();
+ if(editing)notify('Waiting for the router…');
+ try{
+  const fresh=await send(op,arg);
+  if(editing||offline)notify('');
+  offline=false;
+  if(editing){
+   const code=fresh.history.at(-1)?.[2]||fresh.result;
+   if(code==='ok'){
+    notify(labels[op]+' · Done');
+    if(op==='mode')dirty=false;
+    if(op==='strategy')draftKey='';
+    if(op==='add'||op==='omit'){$('host').value='';$('search').value='';page=0}
+   }else notify(errors[code]||'Router rejected the change.',true);
+  }
+  state=fresh;render();
+ }catch(err){
+   offline=true;
+   notify('Router did not confirm the request. Refresh before retrying. Check the Merlin session and service-event-end hook.',true);
+   text('time','Data unavailable');text('sample','Offline');text('loading','Waiting for a router response');
+ }finally{busy=false;editing=false;controls()}
+}
+const num=n=>n===''?'—':Number(n).toLocaleString('en-US');
+const time=t=>new Date(Number(t)*1000).toLocaleTimeString('en-GB');
+function graph(){
+ const s=state;
+ if(!s.pid||s.packets===''||previous&&previous.pid!==s.pid){samples=[];previous=null}
+ if(s.pid&&s.packets!==''){
+  if(previous&&s.stamp>previous.stamp){
+   const dt=s.stamp-previous.stamp;
+   if(+s.packets>=+previous.packets&&dt<45)samples.push([s.stamp,Math.round((s.packets-previous.packets)/dt)]);
+   else samples=[];
+  }
+  previous=s;samples=samples.filter(([t])=>s.stamp-t<=150);
+ }
+ const top=Math.max(1,...samples.map(p=>p[1]))*1.1;
+ const points=samples.map(([t,h])=>[715-(s.stamp-t)*4.73,118-h/top*108]);
+ const line=points.length?'M'+points.map(pt=>pt.join(',')).join(' L'):'';
+ $('curve').setAttribute('d',line);
+ $('area').setAttribute('d',line?line+' L715,118 L'+points[0][0]+',118 Z':'');
+ $('tip').setAttribute('cy',points.at(-1)?.[1]||118);
+ $('tip').style.display=points.length?'':'none';
+ text('rate',num(samples.at(-1)?.[1]??''));
+ text('empty',points.length?'':!s.pid?'Service inactive':s.packets===''?'No active NFQUEUE counter':'Waiting for another sample…');
+ text('range','2 min 30 s ago');text('sample',preview?'Simulated data':'Sampled every 5 s');
+ for(const id of ['queue','backlog','drops'])text(id,s.engine==='missing'?'—':num(s[id]));
+ text('counter',s.pid?num(s.packets):'—');
+}
+function element(type,str){const el=document.createElement(type);el.textContent=str;return el}
+function item(name){
+ const row=element('div','');row.className='item';row.append(element('span',name));return row;
+}
+function renderList(){
+ const lines=state[list],filtered=lines.filter(x=>x.includes($('search').value.trim().toLowerCase()));
+ const end=Math.max(0,Math.ceil(filtered.length/10)-1);
+ page=Math.max(0,Math.min(end,page));
+ all('.seg button').forEach(el=>el.classList.toggle('active',el.dataset.list===list));
+ text('which',list==='include'?'Domains to process in hostlist and auto modes.':'Domains to leave untouched in all standard modes.');
+ text('total',filtered.length+' domain'+(filtered.length===1?'':'s'));
+ $('list').replaceChildren();
+ for(const host of filtered.slice(page*10,page*10+10)){
+  const row=item(host),btn=element('button','Remove');
+  btn.setAttribute('aria-label','Remove '+host);
+  if(valid(host)){btn.onclick=()=>request(list==='include'?'del':'undo',host);row.append(btn)}
+  $('list').append(row);
+ }
+ if(!filtered.length)$('list').append(element('p','No matching domains.'));
+ $('pager').hidden=end===0;$('prev').disabled=!page;$('next').disabled=page===end;text('page',page+1+' / '+(end+1));
+ controls();
+}
+function render(){
+ const s=state,up=!!s.pid,missing=s.engine==='missing';
+ renderStrategy();
+ renderResources(s);
+ $('loading').hidden=true;$('content').hidden=false;
+ text('device',(s.model||'ASUS')+'  /  Merlin');
+ text('health',missing?'Engine not found':up?'Service running':'Service stopped');
+ $('led').closest('.card').classList.toggle('off',!up);
+ text('service',missing?'Mount Entware and check the installation':(s.engine==='classic'?'Zapret · nfqws':'Zapret 2 · nfqws2')+(up?'  /  PID '+s.pid:''));
+ text('toggle',up?'Stop':'Start');icon($('toggle'),up?'stop':'start');$('toggle').classList.toggle('primary',!up);
+ if(missing)notify(errors.missing,true);
+ else if($('notice').textContent===errors.missing)notify('');
+ if(!dirty||s.mode==='custom')$('mode').value=s.mode;
+ text('description',descriptions[$('mode').value]);
+ text('inc',s.include.length+'  ›');text('exc',s.exclude.length+'  ›');
+ text('time','Updated '+time(s.stamp));
+ graph();
+ const signature=JSON.stringify([s.include,s.exclude]);
+ if($('list')._sig!==signature){$('list')._sig=signature;renderList()}
+ $('details').replaceChildren();
+ for(const [name,value] of Object.entries({'Service':missing?'Not installed':s.engine==='classic'?'Zapret (classic)':s.resources?.managed?'Zapret 2 · bundled runtime':'nfqws2-keenetic','Interface':s.wan,'TCP ports':s.tcp,'UDP ports':s.udp,'Filter mode':s.mode,'Queue':s.packets===''?'Unavailable':'Connected'})){
+  $('details').append(element('dt',name),element('dd',value||'—'));
+ }
+ $('events').replaceChildren();
+ for(const [stamp,action,result] of [...s.history].reverse()){
+  const row=item(time(stamp)+' · '+labels[action]);
+  row.append(element('span',result==='ok'?'Success':result));$('events').append(row);
+ }
+ if(!s.history.length)$('events').append(element('p','No changes recorded.'));
+}
+function valid(value){
+ return value.length<=63&&value.includes('.')&&value.split('.').every(x=>/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(x));
+}
+function choose(key){
+ list=key;page=0;$('search').value='';$('host').value='';tab('domains');renderList();
+}
+all('[data-tab]').forEach(el=>el.onclick=()=>tab(el.dataset.tab));
+all('[data-list]').forEach(el=>el.onclick=()=>choose(el.dataset.list));
+$('manage').onclick=()=>choose('include');
+$('mode').onchange=()=>{dirty=$('mode').value!==state.mode;text('description',descriptions[$('mode').value]);controls()};
+$('refresh').onclick=()=>request();
+$('restart').onclick=()=>request('restart');
+$('toggle').onclick=()=>request(state.pid?'stop':'start');
+$('apply').onclick=()=>request('mode',$('mode').value);
+$('prev').onclick=()=>{page--;renderList()};
+$('next').onclick=()=>{page++;renderList()};
+$('search').oninput=()=>{page=0;renderList()};
+$('addForm').onsubmit=e=>{
+ e.preventDefault();
+ const value=$('host').value.trim().toLowerCase();
+ if(!valid(value))return notify('Enter a plain domain up to 63 characters, without a scheme, port or path.',true);
+ if(state[list].includes(value))return notify(errors.duplicate,true);
+ if(state[list==='include'?'exclude':'include'].includes(value))return notify(errors.conflict,true);
+ request(list==='include'?'add':'omit',value);
+};
+$('export').onclick=()=>{
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([state[list].join('\n')+'\n'],{type:'text/plain'}));
+ link.download='zapret-'+list+'.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+};
+$('demo').hidden=!preview;
+request();
+setInterval(()=>{if(!document.hidden&&!offline&&!$('home').hidden)request()},5000);
+})();
+
+</script></body></html>

@@ -1,0 +1,213 @@
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id), all=selector=>document.querySelectorAll('#zui '+selector);
+const text=(id,value)=>{$(id).textContent=value};
+const icons={
+ sync:'M20 5v6h-6 M4 19v-6h6 M20 11a8 8 0 0 0-14-4 M4 13a8 8 0 0 0 14 4',
+ dashboard:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ globe:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M3 12h18 M12 3q-8 9 0 18q8-9 0-18',
+ log:'M3 12h4l3-8 4 16 3-8h4',
+ filter:'M3 7h3m4 0h11 M3 17h11m4 0h3 M6 5h4v4H6z M14 15h4v4h-4z',
+ chip:'M5 5h14v14H5z M9 9h6v6H9z M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+ download:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',
+ stop:'M6 6h12v12H6z',start:'M7 4v16l13-8z'
+};
+function icon(el,name){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
+ for(const [k,v] of Object.entries({width:17,height:17,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':true}))svg.setAttribute(k,v);
+ p.setAttribute('d',icons[name]);svg.append(p);el.prepend(svg);
+}
+all('[data-icon]').forEach(el=>icon(el,el.dataset.icon));
+const labels={start:'Start service',stop:'Stop service',restart:'Restart service',mode:'Change mode',add:'Include domain',omit:'Exclude domain',del:'Remove inclusion',undo:'Remove exclusion'};
+const descriptions={list:'Process only domains on the included list. Exclusions take priority.',all:'Process matching traffic for every domain except exclusions.',auto:'Use your included domains and let the engine learn additional blocked hosts.',custom:'Custom filter detected. Mode editing is disabled to preserve your settings.'};
+const errors={missing:'No supported service detected. Mount Entware or install a supported Zapret engine first.',disabled:'Enable NFQWS_ENABLE=1 in the classic Zapret configuration first.',invalid:'Invalid request or unsupported domain.',duplicate:'Domain already listed.',conflict:'Remove this domain from the other list first.',large:'This list is too large to edit here.',changed:'Configuration changed. Refresh and retry.',readonly:'The list or configuration is missing, linked or read-only.',custom:'This custom configuration cannot be edited here.',write:'Could not save. Check free space and permissions.',rollback:'Restart failed. Restored the previous configuration and service.',recovery:'Automatic recovery failed. Check the service and its .zui-backup file over SSH.',service:'Service action failed. Check /tmp/zapretui/service.log on the router.'};
+const codes={read:'q',start:'s',stop:'t',restart:'r',mode:'m',add:'a',omit:'b',del:'d',undo:'e'};
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+let state,busy=false,list='include',page=0,dirty=false,previous=null,samples=[],offline=false,editing=false;
+// TRANSPORT
+// STRATEGIES
+errors.empty='Include at least one domain before starting in hostlist mode.';
+errors.lastdomain='Stop the service before removing the last included domain.';
+function renderResources(s){
+ const r=s.resources;
+ $('memoryCard').hidden=!r;
+ if(!r)return;
+ const size=n=>n>=1048576?(n/1048576).toFixed(1)+' GiB':n>=1024?(n/1024).toFixed(1)+' MiB':n+' KiB';
+ text('memCaption',preview?'Simulated values':r.total?size(r.total)+' usable RAM':'Memory');
+ text('memZapret',r.zapret?size(r.zapret):s.pid?'—':'Stopped');
+ text('memXray',r.xray?size(r.xray):'Not detected');
+ text('memAvailable',r.available?size(r.available):'—');
+ text('memSwap',r.swap?size(r.swapUsed):'Inactive');
+ text('storageLine',[(r.managed?'Engine on USB '+size(r.footprint):''),'/opt free '+size(r.optFree),'JFFS free '+size(r.jffsFree),'Swap total '+size(r.swap)].filter(Boolean).join('   ·   '));
+ $('firstDomain').hidden=!(r.managed&&s.mode==='list'&&!s.include.length);
+}
+$('firstDomain').onclick=()=>{choose('include');$('host').focus()};
+function notify(msg,warn=false){
+ text('notice',msg);$('notice').hidden=!msg;$('notice').className=warn?'warn':'';
+}
+function tab(name){
+ if(!editing&&!$('notice').classList.contains('warn'))notify('');
+ for(const el of all('[data-tab]'))el.setAttribute('aria-selected',el.dataset.tab===name);
+ for(const id of ['home','strategy','domains','activity'])$(id).hidden=name!==id;
+}
+function confirmChange(op,arg){
+ notify('');
+ text('question',labels[op]+(arg?' · '+arg:'')+'?');
+ if(op==='strategy') text('question',arg.endsWith('Xbase')?'Restore the original packet strategy?':'Apply '+strategyName(arg.split('X')[1])+'?');
+ text('reason',op==='stop'?'Filtering will stop until the service starts again.':op==='start'?'Start the installed service using its saved configuration.':state.pid?'This will restart Zapret and may briefly interrupt connections.':'Changes take effect when the service next starts.');
+ const box=$('confirm');box.returnValue='cancel';
+ return new Promise(resolve=>{box.onclose=()=>resolve(box.returnValue==='yes');box.showModal()});
+}
+function controls(){
+ const disabled=!state||offline||editing||state.engine==='missing';
+ for(const id of ['add','restart','toggle','mode','apply'])$(id).disabled=disabled;
+ if(!disabled){
+   $('restart').disabled=!state.pid;
+   $('mode').disabled=state.mode==='custom';
+   $('apply').disabled=$('mode').disabled||$('mode').value===state.mode;
+ }
+ for(const btn of all('#list button'))btn.disabled=disabled;
+ $('refresh').disabled=busy;
+ strategyControls(disabled);
+}
+async function request(op='read',arg=''){
+ if(busy&&!editing&&op!=='read'){
+   while(busy)await sleep(60);
+   if(offline)return;
+ }
+ if(busy||$('confirm').open)return;
+ if(op!=='read'&&!await confirmChange(op,arg))return;
+ busy=true;editing=op!=='read';controls();
+ if(editing)notify('Waiting for the router…');
+ try{
+  const fresh=await send(op,arg);
+  if(editing||offline)notify('');
+  offline=false;
+  if(editing){
+   const code=fresh.history.at(-1)?.[2]||fresh.result;
+   if(code==='ok'){
+    notify(labels[op]+' · Done');
+    if(op==='mode')dirty=false;
+    if(op==='strategy')draftKey='';
+    if(op==='add'||op==='omit'){$('host').value='';$('search').value='';page=0}
+   }else notify(errors[code]||'Router rejected the change.',true);
+  }
+  state=fresh;render();
+ }catch(err){
+   offline=true;
+   notify('Router did not confirm the request. Refresh before retrying. Check the Merlin session and service-event-end hook.',true);
+   text('time','Data unavailable');text('sample','Offline');text('loading','Waiting for a router response');
+ }finally{busy=false;editing=false;controls()}
+}
+const num=n=>n===''?'—':Number(n).toLocaleString('en-US');
+const time=t=>new Date(Number(t)*1000).toLocaleTimeString('en-GB');
+function graph(){
+ const s=state;
+ if(!s.pid||s.packets===''||previous&&previous.pid!==s.pid){samples=[];previous=null}
+ if(s.pid&&s.packets!==''){
+  if(previous&&s.stamp>previous.stamp){
+   const dt=s.stamp-previous.stamp;
+   if(+s.packets>=+previous.packets&&dt<45)samples.push([s.stamp,Math.round((s.packets-previous.packets)/dt)]);
+   else samples=[];
+  }
+  previous=s;samples=samples.filter(([t])=>s.stamp-t<=150);
+ }
+ const top=Math.max(1,...samples.map(p=>p[1]))*1.1;
+ const points=samples.map(([t,h])=>[715-(s.stamp-t)*4.73,118-h/top*108]);
+ const line=points.length?'M'+points.map(pt=>pt.join(',')).join(' L'):'';
+ $('curve').setAttribute('d',line);
+ $('area').setAttribute('d',line?line+' L715,118 L'+points[0][0]+',118 Z':'');
+ $('tip').setAttribute('cy',points.at(-1)?.[1]||118);
+ $('tip').style.display=points.length?'':'none';
+ text('rate',num(samples.at(-1)?.[1]??''));
+ text('empty',points.length?'':!s.pid?'Service inactive':s.packets===''?'No active NFQUEUE counter':'Waiting for another sample…');
+ text('range','2 min 30 s ago');text('sample',preview?'Simulated data':'Sampled every 5 s');
+ for(const id of ['queue','backlog','drops'])text(id,s.engine==='missing'?'—':num(s[id]));
+ text('counter',s.pid?num(s.packets):'—');
+}
+function element(type,str){const el=document.createElement(type);el.textContent=str;return el}
+function item(name){
+ const row=element('div','');row.className='item';row.append(element('span',name));return row;
+}
+function renderList(){
+ const lines=state[list],filtered=lines.filter(x=>x.includes($('search').value.trim().toLowerCase()));
+ const end=Math.max(0,Math.ceil(filtered.length/10)-1);
+ page=Math.max(0,Math.min(end,page));
+ all('.seg button').forEach(el=>el.classList.toggle('active',el.dataset.list===list));
+ text('which',list==='include'?'Domains to process in hostlist and auto modes.':'Domains to leave untouched in all standard modes.');
+ text('total',filtered.length+' domain'+(filtered.length===1?'':'s'));
+ $('list').replaceChildren();
+ for(const host of filtered.slice(page*10,page*10+10)){
+  const row=item(host),btn=element('button','Remove');
+  btn.setAttribute('aria-label','Remove '+host);
+  if(valid(host)){btn.onclick=()=>request(list==='include'?'del':'undo',host);row.append(btn)}
+  $('list').append(row);
+ }
+ if(!filtered.length)$('list').append(element('p','No matching domains.'));
+ $('pager').hidden=end===0;$('prev').disabled=!page;$('next').disabled=page===end;text('page',page+1+' / '+(end+1));
+ controls();
+}
+function render(){
+ const s=state,up=!!s.pid,missing=s.engine==='missing';
+ renderStrategy();
+ renderResources(s);
+ $('loading').hidden=true;$('content').hidden=false;
+ text('device',(s.model||'ASUS')+'  /  Merlin');
+ text('health',missing?'Engine not found':up?'Service running':'Service stopped');
+ $('led').closest('.card').classList.toggle('off',!up);
+ text('service',missing?'Mount Entware and check the installation':(s.engine==='classic'?'Zapret · nfqws':'Zapret 2 · nfqws2')+(up?'  /  PID '+s.pid:''));
+ text('toggle',up?'Stop':'Start');icon($('toggle'),up?'stop':'start');$('toggle').classList.toggle('primary',!up);
+ if(missing)notify(errors.missing,true);
+ else if($('notice').textContent===errors.missing)notify('');
+ if(!dirty||s.mode==='custom')$('mode').value=s.mode;
+ text('description',descriptions[$('mode').value]);
+ text('inc',s.include.length+'  ›');text('exc',s.exclude.length+'  ›');
+ text('time','Updated '+time(s.stamp));
+ graph();
+ const signature=JSON.stringify([s.include,s.exclude]);
+ if($('list')._sig!==signature){$('list')._sig=signature;renderList()}
+ $('details').replaceChildren();
+ for(const [name,value] of Object.entries({'Service':missing?'Not installed':s.engine==='classic'?'Zapret (classic)':s.resources?.managed?'Zapret 2 · bundled runtime':'nfqws2-keenetic','Interface':s.wan,'TCP ports':s.tcp,'UDP ports':s.udp,'Filter mode':s.mode,'Queue':s.packets===''?'Unavailable':'Connected'})){
+  $('details').append(element('dt',name),element('dd',value||'—'));
+ }
+ $('events').replaceChildren();
+ for(const [stamp,action,result] of [...s.history].reverse()){
+  const row=item(time(stamp)+' · '+labels[action]);
+  row.append(element('span',result==='ok'?'Success':result));$('events').append(row);
+ }
+ if(!s.history.length)$('events').append(element('p','No changes recorded.'));
+}
+function valid(value){
+ return value.length<=63&&value.includes('.')&&value.split('.').every(x=>/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(x));
+}
+function choose(key){
+ list=key;page=0;$('search').value='';$('host').value='';tab('domains');renderList();
+}
+all('[data-tab]').forEach(el=>el.onclick=()=>tab(el.dataset.tab));
+all('[data-list]').forEach(el=>el.onclick=()=>choose(el.dataset.list));
+$('manage').onclick=()=>choose('include');
+$('mode').onchange=()=>{dirty=$('mode').value!==state.mode;text('description',descriptions[$('mode').value]);controls()};
+$('refresh').onclick=()=>request();
+$('restart').onclick=()=>request('restart');
+$('toggle').onclick=()=>request(state.pid?'stop':'start');
+$('apply').onclick=()=>request('mode',$('mode').value);
+$('prev').onclick=()=>{page--;renderList()};
+$('next').onclick=()=>{page++;renderList()};
+$('search').oninput=()=>{page=0;renderList()};
+$('addForm').onsubmit=e=>{
+ e.preventDefault();
+ const value=$('host').value.trim().toLowerCase();
+ if(!valid(value))return notify('Enter a plain domain up to 63 characters, without a scheme, port or path.',true);
+ if(state[list].includes(value))return notify(errors.duplicate,true);
+ if(state[list==='include'?'exclude':'include'].includes(value))return notify(errors.conflict,true);
+ request(list==='include'?'add':'omit',value);
+};
+$('export').onclick=()=>{
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([state[list].join('\n')+'\n'],{type:'text/plain'}));
+ link.download='zapret-'+list+'.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+};
+$('demo').hidden=!preview;
+request();
+setInterval(()=>{if(!document.hidden&&!offline&&!$('home').hidden)request()},5000);
+})();
