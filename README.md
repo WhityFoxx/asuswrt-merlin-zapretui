@@ -1,21 +1,25 @@
-# ZapretUI Classic 1.0.1 для Asuswrt-Merlin
+# ZapretUI Classic 1.0.2 для Asuswrt-Merlin
 
 Ветка `classic` устанавливает [Zapret 1 v72.13](https://github.com/bol-van/zapret/releases/tag/v72.13) с движком `nfqws`. В [main](https://github.com/WhityFoxx/asuswrt-merlin-zapretui/tree/main) остаётся Zapret 2.
 
-## Переход с ZapretUI 0.3.x
+## Обновление Classic 1.0.0–1.0.1 и переход с ZapretUI 0.3.x
+
+В 1.0.2 защитная метка nfqws и правило исключения из очереди используют один бит `0x20000000`. На тестовом RT-AX58U трафик из LAN уже имел прежний бит `0x40000000`. Поэтому правила пропускали его мимо nfqws. Обновление не меняет метки Xray и не отключает ускорение роутера.
+
+В EXP и EXP + Discord разрешённые записи speedtest.net используют отдельное правило TLS. В режиме Hostlist only добавьте `speedtest.net` в Included, если нужен и сам домен. Запись `www.speedtest.net` покрывает только эту ветвь. Успешный ответ корневого домена не гарантирует доступ к www или серверам измерения скорости.
 
 Закройте старую вкладку панели и выполните в SSH на роутере под администратором. Нужны ARMv7 или ARM64, Merlin с поддержкой дополнений, включённые пользовательские скрипты JFFS, Entware на USB, iptables с NFQUEUE и connbytes. Установщик проверяет наличие 512 КиБ на JFFS и 10 МиБ на /opt. Работает без mktemp.
 
 ```sh
-curl -q -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/classic-v1.0.1/install.sh | sh
+curl -q -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/classic-v1.0.2/install.sh | sh
 ```
 
 Команда загружает установщик из тега. Он сверяет SHA-256 архива до распаковки. Для проверки только загрузки и хеша используйте `sh -s -- --check` вместо `sh` в конце команды.
 
 1. Установщик проверяет новый движок до остановки старого. При наличии сторонней установки Zapret переход прерывается.
 2. Установщик снимает регистрацию управляемой панели, останавливает её движок и сохраняет старые файлы в отдельном каталоге `/opt/share/zapretui-backup.*` на USB. Точный путь появится в терминале. Там находятся `gui`, `engine` и `status`.
-3. Переносятся WAN и списки user, exclude и auto. Стартовый режим — Hostlist only, профиль General. Старые правила Lua остаются в резервной копии. При ошибке перехода установщик пытается восстановить прежнюю версию. Не отключайте питание или USB во время установки.
-4. Если Zapret 2 работал, установщик запускает Classic. Иначе откройте **VPN → Zapret 1**, обновите страницу с Ctrl+F5, проверьте Domains → Included и нажмите Start. После перезагрузки роутера запустите движок вручную.
+3. Переносятся WAN и списки user, exclude и auto. При обновлении Classic сохраняются режим и профиль. При переходе с Zapret 2 стартовый режим — Hostlist only, профиль General. Старые правила Lua остаются в резервной копии. При ошибке перехода установщик пытается восстановить прежнюю версию. Не отключайте питание или USB во время установки.
+4. Если старый движок работал, установщик запускает Classic. Иначе откройте **VPN → Zapret 1**, обновите страницу с Ctrl+F5, проверьте Domains → Included и нажмите Start. После перезагрузки роутера запустите движок вручную.
 
 ![Панель стратегий](dist/Flowseal.png)
 
@@ -53,5 +57,6 @@ node tests/ui.cjs
 node tests/merlin.cjs
 bash tests/arm.sh .work
 git show v0.3.4:dist/zapretui-0.3.4.tar.gz > .work/old.tgz
-bash tests/migration.sh .work/busybox .work/old.tgz
+git show classic-v1.0.1:dist/zapretui-1.0.1.tar.gz > .work/classic101.tgz
+bash tests/migration.sh .work/busybox .work/old.tgz .work/classic101.tgz
 ```

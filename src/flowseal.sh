@@ -46,6 +46,11 @@ fs_profile() {
     fi
   fi
   fs_target '@YOUTUBE@' 443 "$youtube" || return 1
+  # In EXP the separate TLS rule also worked for the Speedtest redirect.
+  # Match only names allowed by the active mode and keep all exclusions.
+  case "$ZUI_ALT" in
+    f22|f22d) fs_target speedtest.net 443 "$youtube" || return 1;;
+  esac
   add "--filter-tcp=$tcp $hosts $web"
   add "--filter-udp=443 $plain $quic"
 }

@@ -8,7 +8,8 @@ mkdir "$stage"/{bin,sbin,dev,etc}
 cp "$1" "$stage/bin/busybox"
 chmod +x "$stage/bin/busybox"
 cp "$2" "$stage/old.tgz"
-cp dist/zapretui-1.0.1.tar.gz "$stage/package.tgz"
+cp "$3" "$stage/classic.tgz"
+cp dist/zapretui-1.0.2.tar.gz "$stage/package.tgz"
 cd "$stage"
 : > dev/null
 cat > check.sh <<'TEST'
@@ -26,7 +27,7 @@ printf '#!/bin/sh\ncase "$2" in rc_support) echo am_addons;; jffs2_scripts) echo
 printf '#!/bin/sh\necho aarch64\n' > /sbin/uname
 printf '#!/bin/sh\necho fake 999999 0 999999 0%% /opt\n' >/sbin/df
 printf '#!/bin/sh\necho default via 1.2.3.4 dev eth4\n' >/sbin/ip
-printf '#!/bin/sh\ncase "$*" in *"-nL zuc_"*)exit 1;; *"-C "*)test -e /tmp/zapretui/classic.rules;exit $?;;esac\nexit 0\n' >/sbin/iptables
+printf '#!/bin/sh\necho "$*" >>/ipt-calls\ncase "$*" in *"-nL zuc_"*)exit 1;; *"-C "*)test -e /tmp/zapretui/classic.rules;exit $?;;esac\nexit 0\n' >/sbin/iptables
 printf '#!/bin/sh\n[ "$1" = nfqws2 ] && [ -f /old-up ] && echo 200\n' >/sbin/pidof
 for c in chown mount sleep;do printf '#!/bin/sh\nexit 0\n' > /sbin/$c;done
 chmod +x /sbin/*
@@ -64,6 +65,7 @@ cat >cpu/aarch64 <<'CPU'
 case "$1" in
   --version|--dry-run) exit 0;;
   --daemon)
+    echo "$*" >/daemon-args
     [ ! -e /fail ] || exit 1
     echo 333 >/tmp/zapretui/classic.pid
     ln -sf /opt/share/zapretui/nfqws /proc/333/exe
@@ -124,7 +126,23 @@ grep -q '"result":"invalid"' /www/user/zapretui/state.json
 grep -q '"udp":""' /www/user/zapretui/state.json
 "$g/zapretui.sh" event restart_zui12345672mauto
 grep -q '"mode":"auto"' /www/user/zapretui/state.json
-echo 'Migration, rollback, state, menu and re-install passed'
+grep -q -- '--dpi-desync-fwmark=0x20000000' /daemon-args
+grep -q -- '--mark 0x20000000/0x20000000' /ipt-calls
+mkdir /classic
+tar -xzf /classic.tgz -C /classic
+cp /classic/zapretui/runtime/launcher.sh /classic/zapretui/runtime/version "$d/"
+cp /classic/zapretui/index.asp /classic/zapretui/zapretui.sh "$g/"
+"$g/zapretui.sh" event restart_zui12345673p1-s-1-s-1-0-0-0Xf22d
+grep -q 'ZUI_ALT=f22d' "$d/nfqws.conf"
+cp "$d/nfqws.conf" /expected-classic
+sh install.sh
+cmp "$d/nfqws.conf" /expected-classic
+cmp "$d/launcher.sh" runtime/launcher.sh
+grep -q '"strategy":"f22d"' /www/user/zapretui/state.json
+grep -q '"mode":"auto"' /www/user/zapretui/state.json
+for f in auto user exclude;do cmp "$d/lists/$f.list" /old-expected/$f.list;done
+test ! -f "$r/classic.pid"
+echo 'Migration, rollback, state, menu, re-install, Classic upgrade and marks passed'
 TEST
 sed -i '/^touch "\$d\/nfqws2"/a cp -R "$d/lists" /old-expected' check.sh
 timeout 60 unshare -rnpf -R "$stage" /bin/busybox sh /check.sh

@@ -26,7 +26,7 @@ mkdir -p /opt/share /tmp/zapretui
 d=/opt/share/zapretui
 cp -R runtime "$d"
 cd "$d"
-printf 'youtube.com\ndiscord.com\ndiscord.media\n' >lists/user.list
+printf 'youtube.com\ndiscord.com\ndiscord.media\nwww.speedtest.net\n' >lists/user.list
 echo 'googlevideo.com' >lists/auto.list
 cp nfqws.conf initial
 sed '/^mkdir -p "\$R"/,$d' launcher.sh > functions
@@ -42,7 +42,13 @@ for cpu in armv7 aarch64;do
       case "$args" in *'<'*|*'NFQWS_OPT'*)exit 1;;esac
       case "$target:$args" in f*d:*discord,stun*) :;; f*d:*|*discord,stun*) exit 1;;esac
       if [ "$m" != none ];then case "$args" in *www.gstatic.com*) exit 1;;esac;fi
-      "$q" /zapretui/cpu/$cpu --dry-run --qnum=300 $args >/output 2>&1 || { echo "$m $cpu $target"; cat /output;echo "$args";exit 1; }
+      case "$target:$m" in
+        f22*:none) case "$args" in *'--hostlist-domains=speedtest.net '*) :;; *) exit 1;;esac;;
+        f22*:*) case "$args" in *'--hostlist-domains=www.speedtest.net '*) :;; *) exit 1;;esac;;
+        *) case "$args" in *speedtest.net*) exit 1;;esac;;
+      esac
+      [ "$DESYNC_MARK" = 0x20000000 ]
+      "$q" /zapretui/cpu/$cpu --dry-run --qnum=300 --dpi-desync-fwmark="$DESYNC_MARK" $args >/output 2>&1 || { echo "$m $cpu $target"; cat /output;echo "$args";exit 1; }
     done
     echo "$cpu $m passed"
   done

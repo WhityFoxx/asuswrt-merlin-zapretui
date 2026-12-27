@@ -33,6 +33,10 @@ function showFlow(){
  text('flowScope',voice?'Adds TCP 2053, 2083, 2087, 2096 and 8443. UDP 19294–19344 and 50000–50100 match Discord and STUN without a domain filter.':
  'Uses TCP 80/443 and UDP 443 with your current filtering mode. Add the sites you want to Included when using hostlist mode.');
  const sections=[['YouTube',entry.youtube],['Web',entry.web],['QUIC',entry.quic]];
+ if(key==='f22'){
+   sections.push(['Speedtest TLS',entry.youtube]);
+   $('flowScope').append(' EXP uses the YouTube TLS rule for permitted speedtest.net hosts.');
+ }
  if(voice)sections.push(['Discord media',entry.media||entry.web],['Discord voice',entry.voice]);
  text('flowRules',sections.filter(([,rule])=>rule).map(([name,rule])=>name+'\n'+rule.replaceAll(' --','\n--')).join('\n\n'));
 }

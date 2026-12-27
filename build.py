@@ -37,7 +37,7 @@ files.update(payload())
 def checksum(content):
     return hashlib.sha256(content).hexdigest()
 files['SHA256SUMS']=''.join(f'{checksum(data)}  {name}\n' for name,data in files.items()).encode()
-version='1.0.1'
+version='1.0.2'
 package=dist/f'zapretui-{version}.tar.gz'
 with package.open('wb') as out, gzip.GzipFile(filename='',mode='wb',fileobj=out,mtime=0) as stream,tarfile.open(fileobj=stream,mode='w') as archive:
     for name,data in files.items():

@@ -10,7 +10,7 @@ private_dir() {
   return 1
 }
 digest_file() {
-  if command -v sha256sum >/dev/null 2>&1;then
+  if type sha256sum >/dev/null 2>&1;then
     line=$(sha256sum < "$1") || return 1
     printf '%s\n' "$line" | awk '{print $1}'
   else

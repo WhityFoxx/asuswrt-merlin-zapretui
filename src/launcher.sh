@@ -8,6 +8,9 @@ R=/tmp/zapretui
 F=$D/nfqws.conf
 P=$R/classic.pid
 Q=/proc/net/netfilter/nfnetlink_queue
+# Forwarded packets on some Merlin routers already have bit 0x40000000.
+# Use the same dedicated bit for nfqws output and the requeue guard.
+DESYNC_MARK=0x20000000
 die(){ echo "$*" >&2; exit 1; }
 add(){
   if [ -n "$args" ];then args="$args --new";fi
@@ -63,7 +66,7 @@ attach(){
   for proto in tcp udp;do
     if [ "$proto" = tcp ];then ports=$tcp;limit=64;else ports=$udp;limit=15;fi
     [ -n "$ports" ] || continue
-    ipt -A zuc_post -o "$wan" -p "$proto" -m multiport --dports "$ports" -m mark ! --mark 0x40000000/0x40000000 -m connbytes --connbytes 1:$limit --connbytes-dir original --connbytes-mode packets -j NFQUEUE --queue-num 300 --queue-bypass || return 1
+    ipt -A zuc_post -o "$wan" -p "$proto" -m multiport --dports "$ports" -m mark ! --mark "$DESYNC_MARK/$DESYNC_MARK" -m connbytes --connbytes 1:$limit --connbytes-dir original --connbytes-mode packets -j NFQUEUE --queue-num 300 --queue-bypass || return 1
     ipt -A zuc_pre -i "$wan" -p "$proto" -m multiport --sports "$ports" -m connbytes --connbytes 1:15 --connbytes-dir reply --connbytes-mode packets -j NFQUEUE --queue-num 300 --queue-bypass || return 1
   done
   ipt -A POSTROUTING -j zuc_post && ipt -A FORWARD -j zuc_pre && ipt -A INPUT -j zuc_pre
@@ -103,7 +106,7 @@ start(){
   for chain in zuc_post zuc_pre;do
     if ipt -nL "$chain" >/dev/null 2>&1;then die "Chain $chain already exists";fi
   done
-  "$D/nfqws" --daemon --pidfile="$P" --uid=65534:65534 --qnum=300 --dpi-desync-fwmark=0x40000000 $args || die 'nfqws start failed'
+  "$D/nfqws" --daemon --pidfile="$P" --uid=65534:65534 --qnum=300 --dpi-desync-fwmark="$DESYNC_MARK" $args || die 'nfqws start failed'
   for i in 1 2 3;do sleep 1;live && queued && break;done
   if live && queued && touch "$R/classic.rules" && attach;then
     echo "Zapret Classic running, PID $pid, WAN $wan, queue 300"

@@ -50,35 +50,50 @@ for path in /opt/etc/init.d/S51nfqws2 /opt/etc/init.d/S51nfqws /opt/zapret/confi
 done
 old=0
 active=0
+prior=nfqws2
+pidfile=/tmp/zapretui/managed.pid
 if [ -e "$engine" ] || [ -e "$gui" ];then
-  if [ -f "$engine/nfqws.conf" ] && [ -x "$engine/nfqws" ] && [ -x "$gui/zapretui.sh" ];then
-    echo 'Classic already installed. No changes made.'
-    exit 0
+  if [ -f "$engine/nfqws.conf" ];then
+    prior=nfqws
+    pidfile=/tmp/zapretui/classic.pid
   fi
-  for f in "$gui/zapretui.sh" "$gui/index.asp" "$engine/nfqws2" "$engine/nfqws2.conf" "$engine/service.sh" "$engine/launcher.sh" "$engine/lists/user.list" "$engine/lists/exclude.list" "$engine/lists/auto.list";do
+  for f in "$gui/zapretui.sh" "$gui/index.asp" "$engine/$prior" "$engine/$prior.conf" "$engine/launcher.sh" "$engine/lists/user.list" "$engine/lists/exclude.list" "$engine/lists/auto.list";do
     [ -f "$f" ] && [ ! -L "$f" ] || stop "Unexpected old installation at $f"
   done
   [ ! -L "$engine/lists" ] || stop 'Linked domain directory'
-  grep -Fq 'zapretui-hook' "$gui/zapretui.sh" && grep -Fq '/opt/share/zapretui' "$gui/zapretui.sh" &&
-    grep -Fq '/opt/share/zapretui/nfqws2' "$engine/service.sh" || stop 'Not a managed ZapretUI 0.3.x installation'
-  [ ! -e "$engine/nfqws" ] || stop "Unexpected mixed installation"
+  grep -Fq 'zapretui-hook' "$gui/zapretui.sh" && grep -Fq '/opt/share/zapretui' "$gui/zapretui.sh" || stop 'Unknown add-on'
+  if [ "$prior" = nfqws ];then
+    [ ! -e "$engine/nfqws2" ] || stop 'Unexpected mixed installation'
+    hash=$(digest_file "$engine/launcher.sh")
+    if [ "$hash" = "$(digest_file runtime/launcher.sh)" ] && [ "$(digest_file runtime/version)" = "$(digest_file "$engine/version")" ];then
+      echo 'Classic already installed. No changes made.'
+      exit 0
+    fi
+    [ "$hash" = ec2ff609f430067bb7ecfcf9e294307a5d7711c1698348432424df2d8ae9997c ] ||
+      stop 'Unknown Classic launcher. Keeping your installation.'
+    echo 'Updating Classic. Keeping the current strategy, mode and lists.'
+  else
+    [ ! -L "$engine/service.sh" ] && grep -Fq '/opt/share/zapretui/nfqws2' "$engine/service.sh" || stop 'Not a managed ZapretUI 0.3.x installation'
+    [ ! -e "$engine/nfqws" ] || stop 'Unexpected mixed installation'
+  fi
   old=1
 fi
-if pidof nfqws >/dev/null 2>&1;then stop 'Another classic service is running';fi
-if pidof nfqws2 >/dev/null 2>&1;then
-  pid=$(cat /tmp/zapretui/managed.pid 2>/dev/null || :)
-  case "$pid" in ''|*[!0-9]*) stop 'Unmanaged nfqws2 process';;esac
-  [ "$old" = 1 ] && [ "$(pidof nfqws2)" = "$pid" ] &&
-    [ "$(readlink "/proc/$pid/exe")" = "$(readlink -f "$engine/nfqws2")" ] || stop 'Unexpected nfqws2 process'
-  active=1
-fi
+for name in nfqws nfqws2;do
+  if pidof "$name" >/dev/null 2>&1;then
+    [ "$old" = 1 ] && [ "$prior" = "$name" ] || stop "Another $name service is running"
+    pid=$(cat "$pidfile" 2>/dev/null || :)
+    case "$pid" in ''|*[!0-9]*) stop "Unmanaged $name process";;esac
+    [ "$(pidof "$name")" = "$pid" ] && [ "$(readlink "/proc/$pid/exe")" = "$(readlink -f "$engine/$name")" ] || stop "Unexpected $name process"
+    active=1
+  fi
+done
 case "$(uname -m)" in
   aarch64|arm64) cpu=aarch64;;
   armv7*|armv8l) cpu=armv7;;
   *) stop 'Requires ARMv7 or ARM64';;
 esac
 wan=
-if [ "$old" = 1 ];then wan=$(sed -n 's/^ISP_INTERFACE=//p' "$engine/nfqws2.conf" | tr -d '"');fi
+if [ "$old" = 1 ];then wan=$(sed -n 's/^ISP_INTERFACE=//p' "$engine/$prior.conf" | tr -d '"');fi
 if [ -z "$wan" ] || [ "$wan" = auto ];then
   wan=$(ip -4 route show default | awk '$1=="default"{for (i=2;i<NF;i++) if($i=="dev"){print $(i+1);exit}}')
 fi
@@ -102,7 +117,7 @@ rollback(){
   if [ "$old" = 1 ];then
     if [ -d "$backup/engine" ];then mv "$backup/engine" "$engine" || return 1;fi
     if [ -d "$flash/old" ];then mv "$flash/old" "$gui" || return 1;fi
-    if [ "$active" = 1 ] && ! pidof nfqws2 >/dev/null 2>&1;then "$engine/launcher.sh" start || return 1;fi
+    if [ "$active" = 1 ] && ! pidof "$prior" >/dev/null 2>&1;then "$engine/launcher.sh" start || return 1;fi
     "$gui/zapretui.sh" install || return 1
   fi
 }
@@ -143,7 +158,8 @@ if [ "$old" = 1 ];then
   echo "Previously running: $active" > "$backup/status"
   changing=1
   "$gui/zapretui.sh" uninstall || stop 'Could not unregister old panel'
-  if pidof nfqws2 >/dev/null 2>&1;then stop 'nfqws2 is still active';fi
+  if pidof "$prior" >/dev/null 2>&1;then stop "$prior is still active";fi
+  if [ "$prior" = nfqws ];then cp "$engine/nfqws.conf" "$new/nfqws.conf";fi
   for f in user exclude auto;do cp "$engine/lists/$f.list" "$new/lists/$f.list";done
   mv "$gui" "$flash/old"
   mv "$engine" "$backup/engine"
@@ -161,5 +177,5 @@ fi
 mv "$flash/new" "$gui"
 "$gui/zapretui.sh" install || stop 'Could not register the new panel'
 changing=0
-echo "ZapretUI Classic 1.0.1 installed on $wan. Open VPN > Zapret 1 and refresh."
+echo "ZapretUI Classic 1.0.2 installed on $wan. Open VPN > Zapret 1 and refresh."
 if [ "$active" = 0 ];then echo 'Service stopped. Check Included, then press Start.';fi
