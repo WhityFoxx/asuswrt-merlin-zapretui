@@ -1,0 +1,229 @@
+{
+  "source": "https://github.com/Flowseal/zapret-discord-youtube/tree/88eb5d4a216c6d68ca3acd23a331038b52d3b889",
+  "youtube": [
+    "yt3.ggpht.com",
+    "yt4.ggpht.com",
+    "yt3.googleusercontent.com",
+    "googlevideo.com",
+    "jnn-pa.googleapis.com",
+    "stable.dl2.discordapp.net",
+    "wide-youtube.l.google.com",
+    "youtube-nocookie.com",
+    "youtube-ui.l.google.com",
+    "youtube.com",
+    "youtubeembeddedplayer.googleapis.com",
+    "youtubekids.com",
+    "youtube.googleapis.com",
+    "youtubei.googleapis.com",
+    "youtu.be",
+    "yt-video-upload.l.google.com",
+    "ytimg.com",
+    "ytimg.l.google.com",
+    "play.google.com",
+    "fonts.googleapis.com",
+    "www.gstatic.com",
+    "google.ru"
+  ],
+  "profiles": {
+    "f01": {
+      "name": "ALT",
+      "base": "",
+      "web": "--payload=tls_client_hello --lua-desync=fake:blob=stun2:tcp_ts=-600000:repeats=6 --lua-desync=fake:blob=tls_clienthello7:tcp_ts=-600000:repeats=6 --lua-desync=fakedsplit:tcp_ts=-600000:repeats=6 --payload=http_req --lua-desync=fake:blob=tls_clienthello2:tcp_ts=-600000:repeats=6 --lua-desync=fakedsplit:tcp_ts=-600000:repeats=6",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial6:repeats=4 --lua-desync=fake:blob=quic_initial7:repeats=1 --lua-desync=send:repeats=1:dir=out",
+      "youtube": "--payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_ts=-600000:ip_id=zero:repeats=6 --lua-desync=fakedsplit:pos=1,sld+1,midsld+1:tcp_ts=-600000:seqovl=620:nofake4:ip_id=zero:repeats=5",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6 --lua-desync=fake:blob=quic_initial6:repeats=3",
+      "media": "--payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_ts=-600000:ip_id=zero:repeats=5 --lua-desync=fakedsplit:pos=1,sld+1,midsld+1:tcp_ts=-600000:nofake4:ip_id=zero:repeats=5"
+    },
+    "f02": {
+      "name": "ALT2",
+      "base": "",
+      "web": "--payload=tls_client_hello,http_req --lua-desync=multisplit:pos=2:seqovl=652:seqovl_pattern=tls_clienthello",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial:repeats=6",
+      "youtube": "--payload=tls_client_hello --lua-desync=multisplit:pos=2:seqovl=652:seqovl_pattern=tls_clienthello:ip_id=zero",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6",
+      "media": "--payload=tls_client_hello --lua-desync=multisplit:pos=2:seqovl=652:seqovl_pattern=tls_clienthello"
+    },
+    "f03": {
+      "name": "ALT3",
+      "base": "",
+      "web": "--payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=ya.ru:tcp_ts=-600000 --lua-desync=hostfakesplit:host=ya.ru:tcp_ts=-600000 --payload=http_req --lua-desync=fake:blob=tls_clienthello2:tcp_ts=-600000 --lua-desync=hostfakesplit:host=ya.ru:tcp_ts=-600000",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial:repeats=6",
+      "youtube": "--payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_ts=-600000:ip_id=zero --lua-desync=hostfakesplit:host=www.google.com:tcp_ts=-600000:ip_id=zero",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6",
+      "media": "--payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_ts=-600000 --lua-desync=hostfakesplit:host=www.google.com:tcp_ts=-600000"
+    },
+    "f04": {
+      "name": "ALT4",
+      "base": "--blob=zero4:0x00000000",
+      "web": "--payload=tls_client_hello --lua-desync=fake:blob=stun1:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6 --lua-desync=fake:blob=tls_clienthello:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6 --lua-desync=multisplit --payload=http_req --lua-desync=fake:blob=tls_clienthello2:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6 --lua-desync=multisplit",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial6:repeats=2 --lua-desync=fake:blob=quic_initial7:repeats=1 --lua-desync=udplen:increment=32:min=1200:max=1300",
+      "youtube": "--payload=tls_client_hello --lua-desync=fake:blob=zero4:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:ip_id=zero:repeats=11 --lua-desync=fake:blob=tls_clienthello8:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:ip_id=zero:repeats=6 --lua-desync=multisplit:pos=1,sld,sld+3,endhost-1:seqovl=600:seqovl_pattern=tls_clienthello8:ip_id=zero",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6",
+      "media": "--payload=tls_client_hello --lua-desync=fake:blob=tls_clienthello:tcp_seq=1000:tcp_ack=-66000:tcp_ts_up:repeats=6 --lua-desync=multisplit"
+    },
+    "f05": {
+      "name": "ALT5",
+      "base": "--ipcache-hostname=1 --ipcache-lifetime=86400",
+      "web": "--lua-desync=syndata --payload=tls_client_hello,http_req --lua-desync=fake:blob=tls_clienthello8:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=7 --lua-desync=fake:blob=stun2:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=3 --lua-desync=multidisorder:pos=1,midsld:ip_id=zero",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial6:repeats=5 --lua-desync=fake:blob=quic_initial7:repeats=1 --lua-desync=udplen:increment=32:min=1200:max=1300",
+      "youtube": "",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6 --lua-desync=fake:blob=quic_initial7:repeats=1",
+      "media": ""
+    },
+    "f06": {
+      "name": "ALT6",
+      "base": "",
+      "web": "--payload=tls_client_hello,http_req --lua-desync=multisplit:pos=1:seqovl=681:seqovl_pattern=tls_clienthello",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial:repeats=6",
+      "youtube": "--payload=tls_client_hello --lua-desync=multisplit:pos=1:seqovl=681:seqovl_pattern=tls_clienthello:ip_id=zero",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6",
+      "media": "--payload=tls_client_hello --lua-desync=multisplit:pos=1:seqovl=681:seqovl_pattern=tls_clienthello"
+    },
+    "f07": {
+      "name": "ALT7",
+      "base": "--lua-init=@/opt/share/zapretui/lua/quic-upgrade.lua",
+      "web": "--payload=tls_client_hello,http_req --lua-desync=multisplit:pos=2,sld+2,midsld+2,endhost-3:seqovl=600:seqovl_pattern=tls_clienthello8",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial:repeats=6 --lua-desync=quic_upgrade",
+      "youtube": "--payload=tls_client_hello --lua-desync=multisplit:pos=2,sld+2,midsld+2,endhost-3:seqovl=600:seqovl_pattern=tls_clienthello8:ip_id=zero",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6",
+      "media": "--payload=tls_client_hello --lua-desync=multisplit:pos=2,sld+2,midsld+2,endhost-3:seqovl=600:seqovl_pattern=tls_clienthello8"
+    },
+    "f08": {
+      "name": "ALT8",
+      "base": "",
+      "web": "--payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:repeats=6 --payload=http_req --lua-desync=fake:blob=tls_clienthello2:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:repeats=6",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial:repeats=6",
+      "youtube": "--payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:ip_id=zero:repeats=6",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6",
+      "media": "--payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:repeats=6"
+    },
+    "f09": {
+      "name": "ALT9",
+      "base": "--blob=zero4:0x00000000",
+      "web": "--payload=tls_client_hello,http_req --lua-desync=hostfakesplit:host=ozon.ru:tcp_ts=-600000:tcp_md5:repeats=4",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial6:repeats=4:ip_id=zero --lua-desync=fake:blob=quic_initial7:repeats=1:ip_id=zero --lua-desync=send:repeats=1:dir=out:ip_id=zero",
+      "youtube": "--payload=tls_client_hello --lua-desync=hostfakesplit:host=www.google.com:tcp_ts=-600000:ip_id=zero:repeats=4",
+      "video": "--payload=tls_client_hello --lua-desync=fake:blob=zero4:tcp_ts=-600000:ip_id=zero:repeats=11 --lua-desync=multidisorder:pos=1,sld+2,midsld+2,endhost-3:ip_id=zero",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6",
+      "media": "--payload=tls_client_hello --lua-desync=hostfakesplit:host=www.google.com:tcp_ts=-600000:repeats=4"
+    },
+    "f10": {
+      "name": "ALT10",
+      "base": "",
+      "web": "--payload=tls_client_hello --lua-desync=fake:blob=stun1:tcp_ts=-600000:repeats=6 --lua-desync=fake:blob=tls_clienthello4:tcp_ts=-600000:repeats=6 --payload=http_req --lua-desync=fake:blob=tls_clienthello2:tcp_ts=-600000:repeats=6",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial:repeats=6",
+      "youtube": "--payload=tls_client_hello --lua-desync=fake:blob=tls_clienthello:tcp_ts=-600000:ip_id=zero:repeats=6",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6",
+      "media": "--payload=tls_client_hello --lua-desync=fake:blob=tls_clienthello:tcp_ts=-600000:repeats=6"
+    },
+    "f11": {
+      "name": "ALT11",
+      "base": "--blob=zero4:0x00000000",
+      "web": "--payload=tls_client_hello --lua-desync=fake:blob=stun2:tcp_ts=-600000:repeats=8 --lua-desync=fake:blob=tls_clienthello2:tcp_ts=-600000:repeats=8 --lua-desync=multisplit:pos=1:seqovl=661:seqovl_pattern=tls_clienthello2 --payload=http_req --lua-desync=fake:blob=tls_clienthello2:tcp_ts=-600000:repeats=8 --lua-desync=multisplit:pos=1:seqovl=661:seqovl_pattern=tls_clienthello2",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial6:repeats=4 --lua-desync=fake:blob=quic_initial7:repeats=1 --lua-desync=udplen:increment=32:min=1200:max=1300",
+      "youtube": "--payload=tls_client_hello --lua-desync=fake:blob=zero4:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=7 --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=6 --lua-desync=multisplit:pos=sld,sld+3,endhost-1:seqovl=600:seqovl_pattern=tls_clienthello8:ip_id=zero",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6",
+      "media": "--payload=tls_client_hello --lua-desync=fake:blob=tls_clienthello:tcp_ts=-600000:repeats=8 --lua-desync=multisplit:pos=1:seqovl=681:seqovl_pattern=tls_clienthello"
+    },
+    "f12": {
+      "name": "ALT12",
+      "base": "",
+      "web": "--payload=tls_client_hello --lua-desync=fake:blob=stun1:tcp_ts=-600000:repeats=8 --lua-desync=fake:blob=tls_clienthello2:tcp_ts=-600000:repeats=8 --lua-desync=multisplit:pos=1:seqovl=661:seqovl_pattern=tls_clienthello2 --payload=http_req --lua-desync=fake:blob=tls_clienthello2:tcp_ts=-600000:repeats=8 --lua-desync=multisplit:pos=1:seqovl=661:seqovl_pattern=tls_clienthello2",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial:repeats=11",
+      "youtube": "--payload=tls_client_hello --lua-desync=hostfakesplit:host=www.google.com:tcp_ts=-600000:ip_id=zero",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery --lua-desync=fake:blob=stun1:repeats=3 --lua-desync=fake:blob=quic_initial2:repeats=3 --payload=stun --lua-desync=fake:blob=quic_initial2:repeats=3",
+      "media": "--payload=tls_client_hello --lua-desync=fake:blob=tls_clienthello:tcp_ts=-600000:repeats=8 --lua-desync=multisplit:pos=1:seqovl=681:seqovl_pattern=tls_clienthello"
+    },
+    "f13": {
+      "name": "ALT13",
+      "base": "--blob=zero4:0x00000000 --lua-init=@/opt/share/zapretui/lua/quic-upgrade.lua",
+      "web": "--payload=tls_client_hello --lua-desync=fake:blob=tls_clienthello5:tcp_ts=-600000:repeats=5 --lua-desync=fake:blob=stun2:tcp_ts=-600000:repeats=5 --lua-desync=hostfakesplit:host=mail.ru:tcp_ts=-600000:repeats=5 --payload=http_req --lua-desync=fake:blob=tls_clienthello5:tcp_ts=-600000:repeats=5 --lua-desync=hostfakesplit:host=mail.ru:tcp_ts=-600000:repeats=5",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial:repeats=5 --lua-desync=quic_upgrade",
+      "youtube": "--payload=tls_client_hello --lua-desync=hostfakesplit:host=www.google.com:midhost=midsld-1:tcp_ts=-600000:ip_id=zero:repeats=4",
+      "video": "--payload=tls_client_hello --lua-desync=fake:blob=zero4:tcp_ts=-600000:ip_id=zero:repeats=11 --lua-desync=fake:blob=tls_clienthello5:tls_mod=rnd,dupsid,sni=www.google.com:tcp_ts=-600000:repeats=4 --lua-desync=multisplit:pos=1,sld+2,midsld+2,endhost-3:seqovl=717:seqovl_pattern=tls_clienthello7:ip_id=zero",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=5",
+      "media": "--payload=tls_client_hello --lua-desync=fake:blob=tls_clienthello:tcp_ts=-600000:repeats=7 --lua-desync=multisplit:pos=1:seqovl=681:seqovl_pattern=tls_clienthello"
+    },
+    "f14": {
+      "name": "ALT14",
+      "base": "--blob=zero4:0x00000000",
+      "web": "--payload=tls_client_hello,http_req --lua-desync=fake:blob=stun2:tcp_seq=-10000:tcp_ack=-66000:repeats=3 --lua-desync=fake:blob=tls_clienthello5:tcp_seq=-10000:tcp_ack=-66000:repeats=6 --lua-desync=multidisorder:pos=1,midsld",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial6:repeats=6 --lua-desync=fake:blob=quic_initial7:repeats=1 --lua-desync=udplen:increment=32:min=1200:max=1300",
+      "youtube": "--payload=tls_client_hello --lua-desync=fake:blob=zero4:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=11 --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=7 --lua-desync=multidisorder:pos=1,sld+2,midsld+2,endhost-3:ip_id=zero",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial6:repeats=5 --lua-desync=fake:blob=quic_initial2:repeats=2",
+      "media": "--payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=7 --lua-desync=multidisorder:pos=1,midsld"
+    },
+    "f15": {
+      "name": "FAKE TLS AUTO ALT",
+      "base": "--blob=zero4:0x00000000",
+      "web": "--payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:repeats=8 --lua-desync=fakedsplit:pos=1,sld+2,midsld-1:nofake4:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:repeats=8 --payload=http_req --lua-desync=fake:blob=tls_clienthello2:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:repeats=8 --lua-desync=fakedsplit:pos=1,sld+2,midsld-1:nofake4:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:repeats=8",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial6:repeats=3:ip_id=zero --lua-desync=fake:blob=quic_initial7:repeats=2:ip_id=zero --lua-desync=send:repeats=1:dir=out:ip_id=zero",
+      "youtube": "--payload=tls_client_hello --lua-desync=fake:blob=zero4:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:ip_id=zero:repeats=5 --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:ip_id=zero:repeats=8 --lua-desync=fakedsplit:pos=1,sld+2,midsld-1:nofake4:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:ip_id=zero:repeats=6",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6",
+      "media": "--payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:repeats=8 --lua-desync=fakedsplit:pos=1,sld+2,midsld-1:nofake4:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:repeats=8"
+    },
+    "f16": {
+      "name": "FAKE TLS AUTO ALT2",
+      "base": "",
+      "web": "--payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=10000000:tcp_ack=-66000:repeats=8 --lua-desync=multisplit:pos=1:seqovl=681:seqovl_pattern=tls_clienthello --payload=http_req --lua-desync=fake:blob=tls_clienthello2:tcp_seq=10000000:tcp_ack=-66000:repeats=8 --lua-desync=multisplit:pos=1:seqovl=681:seqovl_pattern=tls_clienthello",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial:repeats=11",
+      "youtube": "--payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=10000000:tcp_ack=-66000:ip_id=zero:repeats=8 --lua-desync=multisplit:pos=1:seqovl=681:seqovl_pattern=tls_clienthello:ip_id=zero",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6",
+      "media": "--payload=tls_client_hello --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=10000000:tcp_ack=-66000:repeats=8 --lua-desync=multisplit:pos=1:seqovl=681:seqovl_pattern=tls_clienthello"
+    },
+    "f17": {
+      "name": "FAKE TLS AUTO ALT3",
+      "base": "--blob=zero4:0x0F --lua-init=@/opt/share/zapretui/lua/quic-upgrade.lua",
+      "web": "--payload=tls_client_hello --lua-desync=fake:blob=zero4:tcp_ts=-600000:ip_id=zero:repeats=11 --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_ts=-600000:repeats=8 --lua-desync=multisplit:pos=1,midsld-1,endhost-1:seqovl=717:seqovl_pattern=tls_clienthello7 --payload=http_req --lua-desync=fake:blob=tls_clienthello2:tcp_ts=-600000:repeats=8 --lua-desync=multisplit:pos=1,midsld-1,endhost-1:seqovl=717:seqovl_pattern=tls_clienthello7",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial8:repeats=5 --lua-desync=quic_upgrade",
+      "youtube": "--payload=tls_client_hello --lua-desync=fake:blob=zero4:tcp_ts=-600000:ip_id=zero:repeats=11 --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_ts=-600000:ip_id=zero:repeats=7 --lua-desync=multisplit:pos=1,midsld-1,endhost-1:seqovl=717:seqovl_pattern=tls_clienthello7:ip_id=zero",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6",
+      "media": "--payload=tls_client_hello --lua-desync=fake:blob=zero4:tcp_ts=-600000:ip_id=zero:repeats=11 --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_ts=-600000:repeats=8 --lua-desync=multisplit:pos=1,midsld-1,endhost-1:seqovl=717:seqovl_pattern=tls_clienthello7"
+    },
+    "f18": {
+      "name": "FAKE TLS AUTO ALT4",
+      "base": "--blob=zero4:0x00000000 --lua-init=@/opt/share/zapretui/lua/quic-upgrade.lua",
+      "web": "--payload=tls_client_hello --lua-desync=fake:blob=zero4:tcp_seq=-10000:tcp_ack=-66000:repeats=11 --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=-10000:tcp_ack=-66000:repeats=11 --lua-desync=multidisorder:pos=1,midsld --payload=http_req --lua-desync=fake:blob=tls_clienthello2:tcp_seq=-10000:tcp_ack=-66000:repeats=11 --lua-desync=multidisorder:pos=1,midsld",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial8:repeats=5 --lua-desync=quic_upgrade",
+      "youtube": "--payload=tls_client_hello --lua-desync=fake:blob=zero4:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=6 --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=5 --lua-desync=multisplit:pos=sld,sld+3,endhost-1:seqovl=600:seqovl_pattern=tls_clienthello8:ip_id=zero",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6 --lua-desync=fake:blob=quic_initial6:repeats=3 --lua-desync=fake:blob=quic_initial7",
+      "media": "--payload=tls_client_hello --lua-desync=fake:blob=zero4:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=6 --lua-desync=fake:blob=fake_default_tls:tls_mod=rnd,dupsid,sni=www.google.com:tcp_seq=-10000:tcp_ack=-66000:ip_id=zero:repeats=5 --lua-desync=multisplit:pos=sld,sld+3,endhost-1:seqovl=600:seqovl_pattern=tls_clienthello8:ip_id=zero"
+    },
+    "f19": {
+      "name": "SIMPLE FAKE ALT",
+      "base": "",
+      "web": "--payload=tls_client_hello --lua-desync=fake:blob=stun2:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:repeats=6 --lua-desync=fake:blob=tls_clienthello:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:repeats=6 --payload=http_req --lua-desync=fake:blob=tls_clienthello2:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:repeats=6",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial:repeats=6",
+      "youtube": "--payload=tls_client_hello --lua-desync=fake:blob=tls_clienthello:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:ip_id=zero:repeats=6",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6",
+      "media": "--payload=tls_client_hello --lua-desync=fake:blob=tls_clienthello:tcp_seq=2:tcp_ack=-66000:tcp_ts_up:repeats=6"
+    },
+    "f20": {
+      "name": "SIMPLE FAKE ALT2",
+      "base": "",
+      "web": "--payload=tls_client_hello --lua-desync=fake:blob=stun2:tcp_ts=-600000:repeats=6 --lua-desync=fake:blob=tls_clienthello2:tcp_ts=-600000:repeats=6 --payload=http_req --lua-desync=fake:blob=tls_clienthello2:tcp_ts=-600000:repeats=6",
+      "quic": "--payload=quic_initial --lua-desync=fake:blob=quic_initial:repeats=6",
+      "youtube": "--payload=tls_client_hello --lua-desync=fake:blob=tls_clienthello:tcp_ts=-600000:ip_id=zero:repeats=6",
+      "video": "",
+      "voice": "--payload=discord_ip_discovery,stun --lua-desync=fake:blob=quic_initial2:repeats=6",
+      "media": "--payload=tls_client_hello --lua-desync=fake:blob=tls_clienthello:tcp_ts=-600000:repeats=6"
+    }
+  }
+}

@@ -16,6 +16,7 @@ RUN=/tmp/zapretui
 PRIVATE=/opt/share/zapretui
 PIDFILE=/opt/var/run/nfqws2.pid
 MANAGED=0
+FLOW=0
 SCRIPTS=/jffs/scripts
 TREE=/www/require/modules/menuTree.js
 CACHE=/tmp/menuTree.js
@@ -29,7 +30,7 @@ fail() { say "$*"; exit 1; }
 
 # Only read known scalar settings. Never source the installed configuration.
 setting() {
-  awk -v key="$1" 'index($0,key "=")==1 {v=substr($0,length(key)+2);gsub(/["\047\r]/,"",v);print v;exit}' "$CONF" 2>/dev/null
+  awk -v key="$1" 'index($0,key "=")==1 {v=substr($0,length(key)+2);gsub(/["\047\r]/,"",v)} END{print v}' "$CONF" 2>/dev/null
 }
 detect() {
   if [ -f "$PRIVATE/nfqws2.conf" ] && [ -x "$PRIVATE/launcher.sh" ];then
@@ -45,6 +46,11 @@ detect() {
     case "$(setting NFQWS_EXTRA_ARGS)" in
       '$MODE_LIST') MODE=list;; '$MODE_ALL') MODE=all;; '$MODE_AUTO') MODE=auto;;
     esac
+    if [ "$MANAGED" = 1 ] && [ "$MODE" != custom ] &&
+       grep -Fqx '# ZapretUI Flowseal v1' "$PRIVATE/service.sh" 2>/dev/null &&
+       grep -Fqx 'NFQWS_ARGS_CUSTOM=""' "$CONF" &&
+       grep -Fqx 'NFQWS_ARGS_UDP=""' "$CONF" &&
+       grep -Fqx 'NFQWS_ARGS_IPSET=""' "$CONF";then FLOW=1;fi
     num=$(setting NFQUEUE_NUM)
     case "$num" in ''|*[!0-9]*) :;; *) QUEUE=$num;; esac
   elif [ -f /opt/zapret/config ] && [ -x /opt/zapret/init.d/sysv/zapret ]; then
@@ -77,7 +83,7 @@ running() {
 }
 # The compiled strategy generator never consumes raw command-line options.
 strategy() {
-  awk -v engine="$ENGINE" -v op="$1" -v requested="$2" '
+  awk -v engine="$ENGINE" -v available="$FLOW" -v op="$1" -v requested="$2" '
 # STRATEGY_AWK
   ' "$3"
 }
@@ -146,7 +152,7 @@ EOF
     printf '"stamp":%s,"queue":"%s","packets":"%s","drops":"%s","backlog":"%s",' "$(date +%s)" "$QUEUE" "$packets" "$drops" "$backlog"
     profile=unavailable
     if [ "$ENGINE" != missing ]; then profile=$(strategy read '' "$CONF") || profile=unavailable;fi
-    printf '"strategy":"%s",' "$profile"
+    printf '"strategy":"%s","flow":%s,' "$profile" "$FLOW"
     printf '"resources":';resources;printf ','
     printf '"include":['; domains "$INCLUDE"; printf '],"exclude":['; domains "$EXCLUDE"
     printf '],"history":['

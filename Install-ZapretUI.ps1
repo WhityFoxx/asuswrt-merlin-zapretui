@@ -7,7 +7,7 @@ param(
     [ValidateRange(1,65535)][int]$Port=22
 )
 $ErrorActionPreference='Stop'
-$package = Join-Path $PSScriptRoot 'dist\zapretui-0.3.3.tar.gz'
+$package = Join-Path $PSScriptRoot 'dist\zapretui-0.3.4.tar.gz'
 $manifest = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'dist\SHA256SUMS')
 # Windows PowerShell 5.1 propagates -WhatIf into Get-FileHash's path lookup.
 $sha = [Security.Cryptography.SHA256]::Create()
@@ -16,7 +16,7 @@ try {
     try { $hash = [BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-','').ToLowerInvariant() }
     finally { $stream.Dispose() }
 } finally { $sha.Dispose() }
-if ($manifest.Trim() -cne "$hash  zapretui-0.3.3.tar.gz") {throw 'Local archive checksum mismatch.'}
+if ($manifest.Trim() -cne "$hash  zapretui-0.3.4.tar.gz") {throw 'Local archive checksum mismatch.'}
 Write-Host "Verified package $hash"
 if (-not $PSCmdlet.ShouldProcess($Router,'Install ZapretUI and the bundled Zapret 2 engine')) {return}
 $base = '/tmp/zapretui-' + [Guid]::NewGuid().ToString('N')

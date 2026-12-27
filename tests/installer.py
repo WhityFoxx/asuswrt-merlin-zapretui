@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as temp:
         p=subprocess.run([shell,'install.sh'],cwd=root,text=True,capture_output=True,timeout=45)
         assert (p.returncode==0)==ok,(p.stdout,p.stderr)
         return p
-    with tarfile.open(base/'dist'/'zapretui-0.3.3.tar.gz') as arc:
+    with tarfile.open(base/'dist'/'zapretui-0.3.4.tar.gz') as arc:
         files={str(Path(m.name).relative_to('zapretui')).replace('\\','/'):arc.extractfile(m).read() for m in arc}
     for line in files.pop('SHA256SUMS').decode().splitlines():
         sha,name=line.split()
@@ -79,9 +79,19 @@ df(){ echo "disk 102400 1000 101400 1% /"; }
     assert (root/'actions').read_text()=='install\nresources\n'
     conf.write_bytes(b'preserve my configuration\n')
     launcher=conf.with_name('launcher.sh')
+    service=conf.with_name('service.sh')
+    if os.environ.get('ZUI_PREVIOUS_BUNDLE'):
+        with tarfile.open(os.environ['ZUI_PREVIOUS_BUNDLE']) as previous:
+            service.write_bytes(previous.extractfile('zapretui/runtime/service.sh').read())
+        assert b'# ZapretUI Flowseal v1' not in service.read_bytes()
+        execute()
+        assert service.read_bytes()==files['runtime/service.sh']
+        print('Managed service upgrade passed')
+    service.write_bytes(b'#!/bin/sh\n# custom service\n')
     launcher.write_bytes(b'#!/bin/sh\n# local changes\n')
     execute()
     assert b'local changes' in launcher.read_bytes()
+    assert b'custom service' in service.read_bytes()
     launcher.write_bytes((base/'tests'/'launcher-0.3.0.fixture').read_bytes())
     execute()
     assert launcher.read_bytes()==files['runtime/launcher.sh']

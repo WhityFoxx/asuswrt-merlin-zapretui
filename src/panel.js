@@ -58,6 +58,7 @@ function confirmChange(op,arg){
  text('question',Array.isArray(arg)?'Add '+arg.length+' domains to '+(op==='include'?'Included':'Excluded')+'?':labels[op]+(arg?' · '+arg:'')+'?');
  if(op==='strategy') text('question',arg.endsWith('Xbase')?'Restore the original packet strategy?':'Apply '+strategyName(arg.split('X')[1])+'?');
  text('reason',op==='stop'?'Filtering will stop until the service starts again.':op==='start'?'Start the installed service using its saved configuration.':state.pid?'This will restart Zapret and may briefly interrupt connections.':'Changes take effect when the service next starts.');
+ if(op==='strategy'&&/^f\d\dd$/.test(arg.split('X')[1]))$('reason').append(' Extra Discord ports will be queued. Voice and STUN traffic on those ports cannot use domain lists.');
  const box=$('confirm');box.returnValue='cancel';
  return new Promise(resolve=>{box.onclose=()=>resolve(box.returnValue==='yes');box.showModal()});
 }

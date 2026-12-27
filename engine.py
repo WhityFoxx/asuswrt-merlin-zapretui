@@ -1,5 +1,6 @@
 """Assemble the private ARM runtime from a pinned, unexecuted Entware package."""
 from pathlib import Path
+from flowseal import service_fragment
 import hashlib,io,tarfile,re
 ROOT=Path(__file__).resolve().parent
 IPK='nfqws2-keenetic_1.6.5_all_entware.ipk'
@@ -60,6 +61,15 @@ NFQWS_ARGS_UDP=""
     init=init.replace('      rm -f "$tmp"\n      return 1\n    }',
                       '      rm -f "$tmp"\n      rmdir "$scratch"\n      return 1\n    }\n  rmdir "$scratch"')
     assert 'mktemp' not in init and init.count('rmdir "$scratch"')==2
+    # Keep selection local to argument generation and fail closed on a bad profile.
+    init=init.replace('_startup_args() {',service_fragment()+'''
+_startup_args() {
+  if [ -n "$ZUI_ALT" ];then fs_select || return 1;fi''')
+    init=init.replace('  if ! $NFQWS_BIN --daemon --pidfile=$PIDFILE "$identity" $(_startup_args); then',
+                      '''  local startup
+  startup=$(_startup_args) || { echo 'Cannot load packet profile' >&2;return 1; }
+  if ! $NFQWS_BIN --daemon --pidfile=$PIDFILE "$identity" $startup; then''')
+    assert init.count('startup=$(_startup_args)')==1 and init.count('fs_select ||')==1
     files['runtime/nfqws2.conf']=config.encode()
     files['runtime/service.sh']=init.encode()
     for name in ('auto','user','exclude','ipset','ipset_exclude'):

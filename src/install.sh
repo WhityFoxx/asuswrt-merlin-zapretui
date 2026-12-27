@@ -54,7 +54,9 @@ if [ -d "$engine" ]; then
   elif [ "$(digest_file runtime/launcher.sh)" != "$(digest_file "$engine/launcher.sh")" ]; then
     echo 'Custom launcher preserved. Managed restart fixes require the bundled launcher.'
   fi
-  if [ "$(digest_file "$engine/service.sh")" = f1cc4425ec8ea6c3754ecd37e9e21a89cc125921c18538ec65bede5e8b59fad1 ];then
+  service_hash=$(digest_file "$engine/service.sh")
+  if [ "$service_hash" = f1cc4425ec8ea6c3754ecd37e9e21a89cc125921c18538ec65bede5e8b59fad1 ] ||
+     [ "$service_hash" = 5cba4de4000e92d786bba0fb6d43bc43d6663c2b727001f8bb4d4c54ead44c97 ];then
     cp runtime/service.sh "$upgrade/service.sh"
     chmod 755 "$upgrade/service.sh"
   elif [ "$(digest_file runtime/service.sh)" != "$(digest_file "$engine/service.sh")" ];then

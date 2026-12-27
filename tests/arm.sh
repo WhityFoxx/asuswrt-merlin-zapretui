@@ -86,6 +86,13 @@ sh zapretui.sh event 'restart zui12345678pbaseX2-s-2-d-1-1-0-0'
 grep -q '"strategy":"2-s-2-d-1-1-0-0"' /www/user/zapretui/state.json
 sh zapretui.sh event restart_zui12345679p2-s-2-d-1-1-0-0Xbase
 cmp runtime/nfqws2.conf "$d/nfqws2.conf"
+sh zapretui.sh event restart_zui12345680pbaseXf09d
+grep -q '"strategy":"f09d","flow":1' /www/user/zapretui/state.json
+grep -q '"udp":"443,19294:19344,50000:50100"' /www/user/zapretui/state.json
+sh zapretui.sh event restart_zui12345681pf09dXf21
+grep -q '"result":"invalid"' /www/user/zapretui/state.json
+sh zapretui.sh event restart_zui12345682pf09dXbase
+cmp runtime/nfqws2.conf "$d/nfqws2.conf"
 sh zapretui.sh uninstall
 grep -q X-RAY /tmp/menuTree.js
 [ ! -e /www/user/user3.asp ]
@@ -134,6 +141,46 @@ for cpu in armv7 aarch64; do
     done
     echo "$cpu $profile passed all modes"
   done
+  printf 'youtube.com\ngooglevideo.com\ndiscord.media\nexample.org\n' > "$d/lists/user.list"
+  for num in $(seq 1 20);do
+    for suffix in '' d;do
+      profile=$(printf 'f%02d%s' "$num" "$suffix")
+      awk -v engine=zapret2 -v available=1 -v op=apply -v requested="baseX$profile" -f /strategy.awk runtime/nfqws2.conf > "$d/nfqws2.conf"
+      [ "$(awk -v engine=zapret2 -v op=read -f /strategy.awk "$d/nfqws2.conf")" = "$profile" ]
+      . /definitions
+      validate_config
+      for mode in "$MODE_LIST" "$MODE_ALL" "$MODE_AUTO";do
+        NFQWS_EXTRA_ARGS=$mode
+        args=$(_startup_args)
+        case "$suffix:$args" in
+          d:*discord_ip_discovery*) [ "$UDP_PORTS" = 443,19294:19344,50000:50100 ];;
+          d:*|:*discord_ip_discovery*) exit 1;;
+          *) [ "$UDP_PORTS" = 443 ];;
+        esac
+        if [ "$mode" != "$MODE_ALL" ];then
+          case "$args" in *www.gstatic.com*) exit 1;;esac
+          case "$profile:$args" in f05*|*youtube.com*) :;;*) exit 1;;esac
+        fi
+        case "$args" in *'--hostlist-exclude=/opt/share/zapretui/lists/exclude.list'*) :;;*) exit 1;;esac
+        case "$args" in *'--filter-tcp=%'*|*'%LISTS%'*) exit 1;;esac
+        case "$profile:$args" in f09*googlevideo.com*|f13*googlevideo.com*) :;;f09*|f13*) exit 1;;esac
+        "$q" "cpu/$cpu" --dry-run $args >/output 2>&1 || { echo "$cpu $profile";cat /output;exit 1; }
+      done
+    done
+  done
+  echo "$cpu all 20 Flowseal variants passed both port settings and three modes"
+  printf 'm.youtube.com\nexample.org\n' > "$d/lists/user.list"
+  echo 'googlevideo.com' > "$d/lists/auto.list"
+  NFQWS_EXTRA_ARGS=$MODE_LIST
+  [ "$(fs_domains youtube.com,googlevideo.com)" = m.youtube.com ]
+  [ -z "$(fs_domains discord.media)" ]
+  NFQWS_EXTRA_ARGS=$MODE_AUTO
+  [ "$(fs_domains youtube.com,googlevideo.com)" = m.youtube.com,googlevideo.com ]
+  NFQWS_EXTRA_ARGS=$MODE_ALL
+  [ "$(fs_domains youtube.com,googlevideo.com)" = youtube.com,googlevideo.com ]
+  ZUI_ALT=f21
+  if _startup_args >/output;then exit 1;fi
+  unset ZUI_ALT
 done
 TEST
-timeout 90 unshare -cnpf -R "$stage" /bin/busybox sh /check.sh
+timeout 240 unshare -cnpf -R "$stage" /bin/busybox sh /check.sh

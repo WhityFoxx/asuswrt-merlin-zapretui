@@ -1,5 +1,6 @@
 """Build the offline preview and a reproducible shell/ASP package. Python 3.9+."""
-import gzip, hashlib, io, tarfile
+import gzip, hashlib, io, tarfile, json
+from flowseal import profiles
 from pathlib import Path
 from engine import payload
 base = Path(__file__).resolve().parent
@@ -11,6 +12,7 @@ def page(demo):
     head = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZapretUI</title>'
     panel = source('panel.html')
     js = source('panel.js').replace('// TRANSPORT',source('preview.js' if demo else 'router.js')).replace('// STRATEGIES',source('strategy.js'))
+    js = js.replace('/* FLOW_PROFILES */{}',json.dumps(profiles,separators=(',',':')).replace('<',r'\u003c'))
     if demo:
         head += '<style>'+source('preview.css')+'</style>'
         panel = source('preview.html').replace('<!-- PANEL -->',panel)
@@ -35,7 +37,7 @@ files.update(payload())
 def checksum(content):
     return hashlib.sha256(content).hexdigest()
 files['SHA256SUMS']=''.join(f'{checksum(data)}  {name}\n' for name,data in files.items()).encode()
-version='0.3.3'
+version='0.3.4'
 package=dist/f'zapretui-{version}.tar.gz'
 with package.open('wb') as out, gzip.GzipFile(filename='',mode='wb',fileobj=out,mtime=0) as stream,tarfile.open(fileobj=stream,mode='w') as archive:
     for name,data in files.items():

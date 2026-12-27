@@ -1,6 +1,6 @@
 # ZapretUI for Asuswrt-Merlin
 
-Version 0.3.3 · experimental · independent project
+Version 0.3.4 · experimental · independent project
 
 Open [the interactive preview](dist/Preview.html) in a modern browser. It uses simulated router data and an illustrative sidebar. Changes reset on reload except named profiles stored in your browser. [Strategy editor screenshot](dist/Strategies.png)
 
@@ -11,7 +11,7 @@ ZapretUI adds **VPN → Zapret** inside the existing Merlin interface, alongside
 Read the prerequisites below and back up your JFFS scripts first. Paste this line into the **router SSH shell**. A new copy installs stopped.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/v0.3.3/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/v0.3.4/install.sh | sh
 ```
 
 The public installer verifies the release archive with SHA-256 before extraction and cleans up its temporary directory. To check the download only, replace `| sh` with `| sh -s -- --check`. This option does not test the firewall. The installer, GUI and bundled service work without `mktemp`.
@@ -21,7 +21,7 @@ The public installer verifies the release archive with SHA-256 before extraction
 With Git for Windows and OpenSSH installed, paste this line into **Windows PowerShell**. When prompted, enter your router's SSH login and address, for example `admin@192.168.50.1`. Verify the SSH fingerprint. A new copy installs stopped. Read the prerequisites below before running the command.
 
 ```powershell
-$d=Join-Path $env:TEMP ([guid]::NewGuid()); git clone -q --depth 1 -b v0.3.3 https://github.com/WhityFoxx/asuswrt-merlin-zapretui.git $d; if (!$LASTEXITCODE) { & "$d\Install-ZapretUI.ps1" -Router (Read-Host 'Router login, e.g. admin@192.168.50.1') }
+$d=Join-Path $env:TEMP ([guid]::NewGuid()); git clone -q --depth 1 -b v0.3.4 https://github.com/WhityFoxx/asuswrt-merlin-zapretui.git $d; if (!$LASTEXITCODE) { & "$d\Install-ZapretUI.ps1" -Router (Read-Host 'Router login, e.g. admin@192.168.50.1') }
 ```
 
 The script uploads the verified package to the router over SCP. For a nonstandard SSH port, add `-Port 2222` just before the closing brace, substituting your port.
@@ -43,13 +43,13 @@ The installer identifies ARMv7 or ARM64, selects a binary from the pinned [nfqws
 ## Space and memory
 
 - The combined upload is about 0.7 MiB. Allow several MiB in temporary RAM storage for upload and unpacking. The PowerShell installer removes its staging files when the remote script exits. An interrupted upload may remain in `/tmp` until reboot.
-- The GUI source occupies about 55 KiB on JFFS. The private engine occupies roughly 0.5 MiB with 4 KiB file blocks, before directories, lists and logs. Installation requires 512 KiB free on JFFS and 10 MiB free on `/opt`. These are conservative space checks. A 64 GB USB drive is ample if it has this space free. Keep an eye on lists and logs in automatic mode.
+- The GUI source occupies about 93 KiB on JFFS. The private engine occupies roughly 0.5 MiB with 4 KiB file blocks, before directories, lists and logs. Installation requires 512 KiB free on JFFS and 10 MiB free on `/opt`. These are conservative space checks. A 64 GB USB drive is ample if it has this space free. Keep an eye on lists and logs in automatic mode.
 - The browser renders the dashboard. No extra web daemon runs continuously. The process readings show resident memory in KiB or MiB. Shared pages can be counted in both totals. Linux network queues and connection tracking consume additional kernel memory. There is no reliable fixed RAM cost. A [community test](https://github.com/bol-van/zapret2/discussions/51) reported 2.6 MB for a minimal nfqws2 run before cache growth. For planning, leave 32–64 MiB of available physical RAM as headroom with Xray already running. This is a recommendation, not a measured peak or hard limit.
 - Test under your normal load. Compare available RAM and swap use before and after Start. A 2 GB swap file does not add 2 GB of physical RAM. Sustained swapping to USB can slow routing. The offline preview contains simulated values. The hardware measurements are also available by running `/jffs/addons/zapretui/zapretui.sh resources` over SSH.
 
 ## Existing installations and updates
 
-The installer keeps existing settings, lists and binaries. It updates the original v0.3.0 and v0.3.1 service scripts for firmware compatibility and an unmodified v0.3.0 managed launcher to wait for the old process to release its queue. A custom launcher or external S51 installation stays unchanged. New installs omit the extra automatic hostname debug log. The installer saves an older GUI directory under `/jffs/addons/.zapretui-old.*/previous`. It refuses to overwrite a classic, conflicting or incomplete engine installation. The existing GUI support for classic Zapret remains available for manual installations. The managed package is separate from opkg. Do not install a second copy of nfqws2 on top of it.
+The installer keeps existing settings, lists and binaries. It upgrades the unmodified managed service from v0.3.0 through v0.3.3 to support the new profiles. It also updates the stock v0.3.0 launcher. A custom launcher or external S51 installation stays unchanged. New installs omit the extra automatic hostname debug log. The installer saves an older GUI directory under `/jffs/addons/.zapretui-old.*/previous`. It refuses to overwrite a classic, conflicting or incomplete engine installation. The existing GUI support for classic Zapret remains available for manual installations. The managed package is separate from opkg. Do not install a second copy of nfqws2 on top of it.
 
 | Engine | Service script | Settings and lists |
 | --- | --- | --- |
@@ -63,10 +63,10 @@ The RT-AX58U V1 uses mainline Merlin. V2 uses GNUton's build. Check the [support
 
 ## Manual SSH alternative
 
-If PowerShell scripts are restricted, copy `dist/zapretui-0.3.3.tar.gz` and its matching `dist/SHA256SUMS` to an empty temporary directory on the router. Compare the digest to the trusted local copy, then run these commands from that directory.
+If PowerShell scripts are restricted, copy `dist/zapretui-0.3.4.tar.gz` and its matching `dist/SHA256SUMS` to an empty temporary directory on the router. Compare the digest to the trusted local copy, then run these commands from that directory.
 
 ```sh
-sha256sum -c SHA256SUMS && tar -xzf zapretui-0.3.3.tar.gz && sh zapretui/install.sh
+sha256sum -c SHA256SUMS && tar -xzf zapretui-0.3.4.tar.gz && sh zapretui/install.sh
 ```
 
 ## Packet strategies
@@ -81,9 +81,19 @@ Open **VPN → Zapret → Strategies**. Choose a preset, change the controls, or
 
 These are starting points. Test with your own connection. No preset is applied automatically. The editor accepts byte positions 1–64, TLS fake repeats 0–12 and QUIC repeats 0–16. It validates fields again on the router. Arbitrary shell options and Lua scripts are excluded. **Save as** keeps up to 40 named profiles per browser origin and engine. Only **Apply strategy** changes the router.
 
-The editor appends an override after your original settings. Classic profiles replace the effective `NFQWS_OPT` value. Zapret 2 profiles override `NFQWS_ARGS`. They cover HTTP and TLS on TCP 80/443. Other services from the original profile, such as MTProto, may lose their processing. With zero QUIC repeats, Zapret 2 keeps its original `NFQWS_ARGS_QUIC` and classic leaves UDP out of the override. Positive repeats replace the UDP 443 profile for QUIC. The firewall queue ports remain unchanged. Zapret 2 requires its usual anti-DPI Lua library and the relevant configured blobs for fake packets.
+The editor appends an override after your original settings. Classic profiles replace the effective `NFQWS_OPT` value. Zapret 2 profiles override `NFQWS_ARGS`. They cover HTTP and TLS on TCP 80/443. Other services from the original profile, such as MTProto, may lose their processing. With zero QUIC repeats, Zapret 2 keeps its original `NFQWS_ARGS_QUIC` and classic leaves UDP out of the override. Positive repeats replace the UDP 443 profile for QUIC. These basic profiles leave firewall queue ports unchanged. Zapret 2 requires its usual anti-DPI Lua library and the relevant configured blobs for fake packets.
 
 **Reset draft** discards unsaved edits. **Restore original** removes only the managed strategy block and retains mode and list changes. Restore before uninstalling if you want your previous strategies back. If the managed block has been modified externally, the editor refuses to overwrite it. Review the configuration over SSH.
+
+### Flowseal ALT profiles
+
+In **Strategies → Flowseal ALT**, choose one of the 14 general ALTs, four Fake TLS Auto ALTs or two Simple Fake ALTs. The arrows cycle through drafts. **View profile rules** shows each protocol's actions. **Save as** keeps the selection in your browser. Use **Apply strategy** to activate it, and **Restore original** to remove all overrides. Selecting a basic preset or a saved custom strategy replaces an ALT. [Preview the selector](dist/Flowseal.png).
+
+- Requires the bundled Zapret 2 service with its stock mode definitions, blobs and Lua files. The selector is hidden for classic, external and unsupported custom services. The router accepts only the 20 known identifiers, each with a separate opt-in Discord variant.
+- By default the web and QUIC rules use the existing TCP 80/443 and UDP 443 setup. Your Included and Excluded lists remain in control. Add the domains you want to test first. YouTube-specific handling uses the intersection of the upstream YouTube group and your selected hosts. ALT9 and ALT13 have a separate Googlevideo rule. ALT5 uses a shared web rule. Newly auto-learned hosts can use the general rule until the next service restart.
+- **Include Discord voice and media ports** queues additional TCP ports 2053, 2083, 2087, 2096 and 8443, plus UDP 19294–19344 and 50000–50100. Discord discovery and STUN can match other apps on these UDP ports regardless of the domain lists. Media rules require `discord.media` in hostlist mode. Leave this option off if you only need web traffic. Enabling it does not open inbound ports.
+- These router adaptations exclude Windows capture, optional WebSocket handling, GameFilter, upstream IP lists and blanket IP fallback profiles. They do not download or replace your domain lists. Xray-tunneled connections may not expose the original hostname. Check one directly routed client at a time.
+- The [Flowseal source snapshot](https://github.com/Flowseal/zapret-discord-youtube/tree/88eb5d4a216c6d68ca3acd23a331038b52d3b889) supplies the actions and YouTube grouping in [vendor/flowseal.json](vendor/flowseal.json). Packet templates were mapped by identical bytes to the bundled blobs. See [license and credits](vendor/LICENSE-Flowseal.txt). Builds are offline and include no Windows executables. The extra profiles are compiled into the managed service at build time.
 
 ## Operation
 

@@ -1,5 +1,7 @@
 # Input is a compact, versioned tuple. Build all shell option strings here.
+function flow(t) { return version==2 && t~/^f(0[1-9]|1[0-9]|20)d?$/ }
 function valid(t, a,n) {
+    if(flow(t)) return 1
     n=split(t,a,"-")
     return (n==8 && a[1]~ /^[12]$/ && a[1]==version &&
       a[2]~/^[sd]$/ && a[3]~/^([1-9]|[1-5][0-9]|6[0-4])$/ &&
@@ -7,6 +9,11 @@ function valid(t, a,n) {
       a[6]~/^[01]$/ && a[7]~/^([0-9]|1[0-2])$/ && a[8]~/^([0-9]|1[0-6])$/)
 }
 function generate(t, a,h,s,pos,f,q,r) {
+    if(flow(t)) {
+        r="# ZapretUI begin " t "\nZUI_ALT=" t
+        if(t~/d$/) r=r "\nTCP_PORTS=80,443,2053,2083,2087,2096,8443\nUDP_PORTS=443,19294:19344,50000:50100"
+        return r "\n# ZapretUI end"
+    }
     split(t,a,"-")
     h=(a[2]=="s"?"multisplit":"multidisorder")
     s=(a[4]=="s"?"multisplit":"multidisorder")
@@ -57,6 +64,7 @@ END {
     t=parts[2]
     if(t=="base") exit
     if(!valid(t)) exit 2
+    if(flow(t) && (!available || !lua || original!=1))exit 3
     split(t,a,"-")
     if(original!=1 || (version==2 && (!lua || (a[7]>0 && !tls) || (a[8]>0 && !quic)))) exit 3
     print generate(t)
