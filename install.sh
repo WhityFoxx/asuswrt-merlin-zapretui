@@ -26,13 +26,13 @@ digest_file() {
 
 main() {
   case "$1" in ''|--check) :;; *) echo 'Usage: sh install.sh [--check]' >&2;exit 1;;esac
-  url=https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/classic-v1.0.0/dist/zapretui-1.0.0.tar.gz
-  expected=8fa787613ed015838279fc4e862818607e3e1b6b82b1014c363bb89941fc8a10
+  url=https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/classic-v1.0.1/dist/zapretui-1.0.1.tar.gz
+  expected=b73daa2a21bb2867089ff162ef3e132ce15c3a43956a517fc1ed7885ba15a148
   stage=$(private_dir /tmp/zui)
   trap 'rm -rf "$stage"' EXIT
   trap 'exit 1' HUP INT TERM
   cd "$stage"
-  echo 'Downloading ZapretUI v1.0.0 and Zapret 1...'
+  echo 'Downloading ZapretUI v1.0.1 and Zapret 1...'
   curl -q -fsSL --connect-timeout 20 --max-time 120 -o package.tgz "$url"
   actual=$(digest_file package.tgz) || { echo 'Need sha256sum or OpenSSL for verification.' >&2;exit 1; }
   [ "$actual" = "$expected" ] || { echo 'Archive checksum mismatch. Installation stopped.' >&2;exit 1; }

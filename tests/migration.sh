@@ -8,7 +8,7 @@ mkdir "$stage"/{bin,sbin,dev,etc}
 cp "$1" "$stage/bin/busybox"
 chmod +x "$stage/bin/busybox"
 cp "$2" "$stage/old.tgz"
-cp dist/zapretui-1.0.0.tar.gz "$stage/package.tgz"
+cp dist/zapretui-1.0.1.tar.gz "$stage/package.tgz"
 cd "$stage"
 : > dev/null
 cat > check.sh <<'TEST'
@@ -55,6 +55,9 @@ OLD
 "$d/launcher.sh" start
 "$g/zapretui.sh" install
 cd /zapretui
+mkdir /proc/self
+# Simulate a firmware id applet with no -u support, even if ash has a builtin.
+sed -i '2i id(){ echo called >>/id-calls; cat /id-output 2>/dev/null; }' install.sh
 sed -i 's|df -k|/sbin/df -k|;s|uname -m|/sbin/uname -m|;s|pidof |/sbin/pidof |g;s|chown |/sbin/chown |' install.sh
 cat >cpu/aarch64 <<'CPU'
 #!/bin/sh
@@ -72,6 +75,21 @@ sed -i '/ install.sh$/d' SHA256SUMS
 sha256sum install.sh >> SHA256SUMS
 sed -i '/cpu\/aarch64/d' SHA256SUMS
 sha256sum cpu/aarch64 >> SHA256SUMS
+reject_uid(){
+  if sh install.sh >/uid-report 2>&1;then exit 1;fi
+  grep -Fq "$1" /uid-report || { cat /uid-report;exit 1; }
+  test -e /old-up
+  test -e "$d/nfqws2.conf"
+  test ! -e /tmp/zui-classic-install
+}
+reject_uid 'Cannot determine effective UID'
+echo 'uid=0(admin) gid=0(root)' >/id-output
+reject_uid 'Cannot determine effective UID'
+echo 0 >/id-output
+printf 'Name:\tsh\nUid:\t0\t1000\t0\t0\n' >/proc/self/status
+reject_uid 'effective UID 1000'
+rm -f /id-output /id-calls
+printf 'Name:\tsh\nUid:\t0\t0\t0\t0\n' >/proc/self/status
 touch /fail
 if sh install.sh;then exit 1;fi
 test -e /old-up && test -e "$d/nfqws2.conf" || exit 1
@@ -89,7 +107,12 @@ test "$(grep -c zapretui-hook /jffs/scripts/services-start)" = 1
 grep -q '"strategy":"f14"' /www/user/zapretui/state.json
 grep -q '"pid":"333"' /www/user/zapretui/state.json
 grep -q '"include":\["youtube.com"\]' /www/user/zapretui/state.json
+test ! -e /id-calls
+rm /proc/self/status
+echo 0 >/id-output
 sh install.sh
+test -s /id-calls
+echo 'Effective UID checks passed, including unavailable and non-numeric id -u'
 rm -f "$r/classic.pid" /proc/333/exe
 "$g/zapretui.sh" event restart_zui12345678pf14Xf11d
 grep -q '"strategy":"f11d"' /www/user/zapretui/state.json

@@ -1,4 +1,4 @@
-# ZapretUI Classic 1.0.0 для Asuswrt-Merlin
+# ZapretUI Classic 1.0.1 для Asuswrt-Merlin
 
 Ветка `classic` устанавливает [Zapret 1 v72.13](https://github.com/bol-van/zapret/releases/tag/v72.13) с движком `nfqws`. В [main](https://github.com/WhityFoxx/asuswrt-merlin-zapretui/tree/main) остаётся Zapret 2.
 
@@ -7,7 +7,7 @@
 Закройте старую вкладку панели и выполните в SSH на роутере под администратором. Нужны ARMv7 или ARM64, Merlin с поддержкой дополнений, включённые пользовательские скрипты JFFS, Entware на USB, iptables с NFQUEUE и connbytes. Установщик проверяет наличие 512 КиБ на JFFS и 10 МиБ на /opt. Работает без mktemp.
 
 ```sh
-curl -q -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/classic-v1.0.0/install.sh | sh
+curl -q -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/classic-v1.0.1/install.sh | sh
 ```
 
 Команда загружает установщик из тега. Он сверяет SHA-256 архива до распаковки. Для проверки только загрузки и хеша используйте `sh -s -- --check` вместо `sh` в конце команды.

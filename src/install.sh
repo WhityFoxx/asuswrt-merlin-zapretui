@@ -29,7 +29,22 @@ fi
 need /jffs 512
 need /opt 10240
 [ ! -L "$gui" ] && [ ! -L "$engine" ] || stop 'Unexpected add-on symlink'
-[ "$(id -u)" = 0 ] || stop 'Run as the Merlin administrator'
+# Merlin's BusyBox may lack id or its -u option. Read the effective UID
+# (second numeric field) from the shell's own Linux process status.
+effective_uid=
+if [ -r /proc/self/status ];then
+  while read -r field real effective saved fs;do
+    if [ "$field" = Uid: ];then effective_uid=$effective;break;fi
+  done < /proc/self/status
+fi
+if [ -z "$effective_uid" ];then
+  effective_uid=$(id -u 2>/dev/null) || effective_uid=
+fi
+case "$effective_uid" in
+  0) :;;
+  ''|*[!0-9]*) stop 'Cannot determine effective UID from /proc/self/status or id -u. No changes made.';;
+  *) stop "Merlin administrator privileges required (effective UID $effective_uid). No changes made.";;
+esac
 for path in /opt/etc/init.d/S51nfqws2 /opt/etc/init.d/S51nfqws /opt/zapret/config /opt/etc/nfqws/nfqws.conf;do
   [ ! -e "$path" ] || stop "External Zapret found at $path. No changes made."
 done
@@ -146,5 +161,5 @@ fi
 mv "$flash/new" "$gui"
 "$gui/zapretui.sh" install || stop 'Could not register the new panel'
 changing=0
-echo "ZapretUI Classic 1.0.0 installed on $wan. Open VPN > Zapret 1 and refresh."
+echo "ZapretUI Classic 1.0.1 installed on $wan. Open VPN > Zapret 1 and refresh."
 if [ "$active" = 0 ];then echo 'Service stopped. Check Included, then press Start.';fi
