@@ -15,7 +15,7 @@ with tempfile.TemporaryDirectory() as temp:
         p=subprocess.run([shell,'install.sh'],cwd=root,text=True,capture_output=True,timeout=45)
         assert (p.returncode==0)==ok,(p.stdout,p.stderr)
         return p
-    with tarfile.open(base/'dist'/'zapretui-0.3.1.tar.gz') as arc:
+    with tarfile.open(base/'dist'/'zapretui-0.3.2.tar.gz') as arc:
         files={str(Path(m.name).relative_to('zapretui')).replace('\\','/'):arc.extractfile(m).read() for m in arc}
     for line in files.pop('SHA256SUMS').decode().splitlines():
         sha,name=line.split()
@@ -38,7 +38,9 @@ with tempfile.TemporaryDirectory() as temp:
         assert p.returncode!=0 and b'checksum mismatch' in p.stderr,p.stderr
         print('PowerShell -WhatIf accepted verified archive and rejected damaged copy')
     for name in ['install.sh','zapretui.sh','runtime/service.sh','runtime/launcher.sh','runtime/nfqws2.conf']:
+        assert b'mktemp' not in files[name],name
         subprocess.run([shell,'-n'],input=files[name],check=True)
+    assert b'mktemp' not in (base/'install.sh').read_bytes()
     for arch in ['aarch64','armv7']:
         files['cpu/'+arch]=('#!/bin/sh\n[ "$1" = --version ] || exit 1\necho '+arch+' >>test-executions\n').encode()
     files['zapretui.sh']=b'#!/bin/sh\n# zapretui-hook\n[ ! -f fail-gui ] || exit 1\necho "$1" >> actions\n'

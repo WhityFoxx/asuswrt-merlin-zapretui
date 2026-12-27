@@ -16,7 +16,7 @@ with tempfile.TemporaryDirectory() as folder:
         if check and result.returncode:
             raise AssertionError((args,result.stdout,result.stderr))
         return result
-    with tarfile.open(base/'dist'/'zapretui-0.3.1.tar.gz') as tar:
+    with tarfile.open(base/'dist'/'zapretui-0.3.2.tar.gz') as tar:
         script=tar.extractfile('zapretui/zapretui.sh').read().decode()
     script=script.replace('export PATH=', 'export PATH=$PATH:')
     script=re.sub(r'(?<![a-zA-Z])/(tmp|opt|usr/sbin/helper.sh|proc|www|jffs)/?',lambda m:'./mock'+m[0],script)

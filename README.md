@@ -1,6 +1,6 @@
 # ZapretUI for Asuswrt-Merlin
 
-Version 0.3.1 · experimental · independent project
+Version 0.3.2 · experimental · independent project
 
 Open [the interactive preview](dist/Preview.html) in a modern browser. It uses simulated router data and an illustrative sidebar. Changes reset on reload except named profiles stored in your browser. [Strategy editor screenshot](dist/Strategies.png)
 
@@ -8,13 +8,23 @@ ZapretUI adds **VPN → Zapret** inside the existing Merlin interface, alongside
 
 ## Quick install on an RT-AX58U
 
-With Git for Windows and OpenSSH installed, paste this line into **Windows PowerShell**. Git needs read access to this private repository. When prompted, enter your router's SSH login and address, for example `admin@192.168.50.1`. Verify the SSH fingerprint. A new copy installs stopped. Read the prerequisites below before running the command.
+Read the prerequisites below and back up your JFFS scripts first. Paste this line into the **router SSH shell**. A new copy installs stopped.
 
-```powershell
-$d=Join-Path $env:TEMP ([guid]::NewGuid()); git clone -q --depth 1 -b v0.3.1 https://github.com/WhityFoxx/asuswrt-merlin-zapretui.git $d; if (!$LASTEXITCODE) { & "$d\Install-ZapretUI.ps1" -Router (Read-Host 'Router login, e.g. admin@192.168.50.1') }
+```sh
+curl -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/v0.3.2/install.sh | sh
 ```
 
-Git authentication stays on the PC. The script uploads the verified package to the router over SCP. For a nonstandard SSH port, add `-Port 2222` just before the closing brace, substituting your port.
+The public installer verifies the release archive with SHA-256 before extraction and cleans up its temporary directory. To check the download only, replace `| sh` with `| sh -s -- --check`. This option does not test the firewall. The installer, GUI and bundled service work without `mktemp`.
+
+### Windows alternative
+
+With Git for Windows and OpenSSH installed, paste this line into **Windows PowerShell**. When prompted, enter your router's SSH login and address, for example `admin@192.168.50.1`. Verify the SSH fingerprint. A new copy installs stopped. Read the prerequisites below before running the command.
+
+```powershell
+$d=Join-Path $env:TEMP ([guid]::NewGuid()); git clone -q --depth 1 -b v0.3.2 https://github.com/WhityFoxx/asuswrt-merlin-zapretui.git $d; if (!$LASTEXITCODE) { & "$d\Install-ZapretUI.ps1" -Router (Read-Host 'Router login, e.g. admin@192.168.50.1') }
+```
+
+The script uploads the verified package to the router over SCP. For a nonstandard SSH port, add `-Port 2222` just before the closing brace, substituting your port.
 
 ### Prerequisites and manual ZIP option
 
@@ -39,7 +49,7 @@ The installer identifies ARMv7 or ARM64, selects a binary from the pinned [nfqws
 
 ## Existing installations and updates
 
-The installer keeps existing settings, lists and binaries. It updates an unmodified v0.3.0 managed launcher to wait for the old process to release its queue. A custom launcher or external S51 installation stays unchanged. New installs omit the extra automatic hostname debug log. The installer saves an older GUI directory under `/jffs/addons/.zapretui-old.*/previous`. It refuses to overwrite a classic, conflicting or incomplete engine installation. The existing GUI support for classic Zapret remains available for manual installations. The managed package is separate from opkg. Do not install a second copy of nfqws2 on top of it.
+The installer keeps existing settings, lists and binaries. It updates the original v0.3.0 and v0.3.1 service scripts for firmware compatibility and an unmodified v0.3.0 managed launcher to wait for the old process to release its queue. A custom launcher or external S51 installation stays unchanged. New installs omit the extra automatic hostname debug log. The installer saves an older GUI directory under `/jffs/addons/.zapretui-old.*/previous`. It refuses to overwrite a classic, conflicting or incomplete engine installation. The existing GUI support for classic Zapret remains available for manual installations. The managed package is separate from opkg. Do not install a second copy of nfqws2 on top of it.
 
 | Engine | Service script | Settings and lists |
 | --- | --- | --- |
@@ -53,10 +63,10 @@ The RT-AX58U V1 uses mainline Merlin. V2 uses GNUton's build. Check the [support
 
 ## Manual SSH alternative
 
-If PowerShell scripts are restricted, copy `dist/zapretui-0.3.1.tar.gz` and its matching `dist/SHA256SUMS` to an empty temporary directory on the router. Compare the digest to the trusted local copy, then run these commands from that directory.
+If PowerShell scripts are restricted, copy `dist/zapretui-0.3.2.tar.gz` and its matching `dist/SHA256SUMS` to an empty temporary directory on the router. Compare the digest to the trusted local copy, then run these commands from that directory.
 
 ```sh
-sha256sum -c SHA256SUMS && tar -xzf zapretui-0.3.1.tar.gz && sh zapretui/install.sh
+sha256sum -c SHA256SUMS && tar -xzf zapretui-0.3.2.tar.gz && sh zapretui/install.sh
 ```
 
 ## Packet strategies

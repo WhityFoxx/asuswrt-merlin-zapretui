@@ -54,6 +54,12 @@ NFQWS_ARGS_UDP=""
     init=init.replace('  _firewall_stop ip6tables\n)', '  if [ "$IPV6_ENABLED" = 1 ]; then _firewall_stop ip6tables; fi\n)')
     # Older firmware iptables builds do not implement -w. Select the flag in the launcher.
     init=init.replace(' -w -t ', ' $ZUI_WAIT -t ')
+    # Reserve a private staging directory alongside the run file, even on smaller BusyBox builds.
+    init=init.replace('  tmp=$(mktemp "$RUNFILE.XXXXXX") || return 1',
+                      '  local scratch="$RUNFILE.$$"\n  mkdir "$scratch" || return 1\n  tmp="$scratch/config"')
+    init=init.replace('      rm -f "$tmp"\n      return 1\n    }',
+                      '      rm -f "$tmp"\n      rmdir "$scratch"\n      return 1\n    }\n  rmdir "$scratch"')
+    assert 'mktemp' not in init and init.count('rmdir "$scratch"')==2
     files['runtime/nfqws2.conf']=config.encode()
     files['runtime/service.sh']=init.encode()
     for name in ('auto','user','exclude','ipset','ipset_exclude'):

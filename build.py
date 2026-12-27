@@ -27,13 +27,16 @@ def page(demo):
 (dist/'Preview.html').write_bytes(page(True).encode())
 awk=source('strategy.awk')
 assert "'" not in awk
-files={'index.asp':page(False).encode(),'zapretui.sh':source('zapretui.sh').replace('# STRATEGY_AWK',awk).encode()}
-files['install.sh']=source('install.sh').encode()
+def portable(name):
+    return source(name).replace('# PORTABLE',source('portable.sh'))
+files={'index.asp':page(False).encode(),'zapretui.sh':portable('zapretui.sh').replace('# STRATEGY_AWK',awk).encode()}
+files['install.sh']=portable('install.sh').encode()
 files.update(payload())
 def checksum(content):
     return hashlib.sha256(content).hexdigest()
 files['SHA256SUMS']=''.join(f'{checksum(data)}  {name}\n' for name,data in files.items()).encode()
-package=dist/'zapretui-0.3.1.tar.gz'
+version='0.3.2'
+package=dist/f'zapretui-{version}.tar.gz'
 with package.open('wb') as out, gzip.GzipFile(filename='',mode='wb',fileobj=out,mtime=0) as stream,tarfile.open(fileobj=stream,mode='w') as archive:
     for name,data in files.items():
         item=tarfile.TarInfo('zapretui/'+name)
@@ -42,6 +45,8 @@ with package.open('wb') as out, gzip.GzipFile(filename='',mode='wb',fileobj=out,
         archive.addfile(item,io.BytesIO(data))
 digest=checksum(package.read_bytes())+'  '+package.name+'\n'
 (dist/'SHA256SUMS').write_bytes(digest.encode())
+bootstrap=portable('bootstrap.sh').replace('@VERSION@',version).replace('@SHA256@',digest.split()[0])
+(base/'install.sh').write_bytes(bootstrap.encode())
 print(digest)
 print('Archive',package.stat().st_size,'bytes; JFFS',sum(len(files[x]) for x in ('index.asp','zapretui.sh')),'bytes')
 for cpu in ('aarch64','armv7'):

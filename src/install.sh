@@ -4,6 +4,7 @@ set -eu
 export LC_ALL=C
 export PATH=/sbin:/bin:/usr/sbin:/usr/bin:/opt/bin:/opt/sbin
 umask 077
+# PORTABLE
 cd "$(dirname "$0")"
 gui=/jffs/addons/zapretui
 engine=/opt/share/zapretui
@@ -14,7 +15,13 @@ need() {
   case "$room" in ''|*[!0-9]*) stop "Could not read space on $1";; esac
   [ "$room" -ge "$2" ] || stop "Allow at least $2 KiB free on $1"
 }
-sha256sum -c SHA256SUMS >/dev/null || stop 'Bundle verification failed'
+if ! sha256sum -c SHA256SUMS >/dev/null 2>&1;then
+  # Some Merlin builds lack sha256sum or its -c option.
+  [ -s SHA256SUMS ] || stop 'Missing checksums'
+  while read -r expected file;do
+    actual=$(digest_file "$file") && [ -n "$actual" ] && [ "$actual" = "$expected" ] || stop "Bundle verification failed for $file"
+  done < SHA256SUMS
+fi
 [ -r /usr/sbin/helper.sh ] && nvram get rc_support | grep -qw am_addons || stop 'Requires Merlin with add-on support'
 [ "$(nvram get jffs2_scripts)" = 1 ] || stop 'Enable JFFS custom scripts in Administration > System'
 [ -d /jffs/scripts ] && [ -w /jffs ] || stop 'JFFS is unavailable'
@@ -30,7 +37,7 @@ stage=
 upgrade=
 cleanup() {
   if [ -n "$stage" ] && [ -d "$stage" ];then rm -rf "$stage";fi
-  if [ -n "$upgrade" ];then rm -f "$upgrade";fi
+  if [ -n "$upgrade" ];then rm -rf "$upgrade";fi
 }
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
@@ -40,12 +47,18 @@ if [ -d "$engine" ]; then
   done
   [ -f "$engine/nfqws2.conf" ] && [ ! -L "$engine/nfqws2.conf" ] || stop 'Missing or linked private configuration'
   # Update only the unmodified launcher shipped in 0.3.0.
-  if [ "$(sha256sum "$engine/launcher.sh" | awk '{print $1}')" = a8e4adf427963c6d1bd3ac964af775aaf275f9d432b52f64c2db6d8731104363 ]; then
-    upgrade=$(mktemp "$engine/.launcher.XXXXXX")
-    cp runtime/launcher.sh "$upgrade"
-    chmod 755 "$upgrade"
-  elif ! cmp -s runtime/launcher.sh "$engine/launcher.sh"; then
+  upgrade=$(private_dir "$engine/.upgrade")
+  if [ "$(digest_file "$engine/launcher.sh")" = a8e4adf427963c6d1bd3ac964af775aaf275f9d432b52f64c2db6d8731104363 ]; then
+    cp runtime/launcher.sh "$upgrade/launcher.sh"
+    chmod 755 "$upgrade/launcher.sh"
+  elif [ "$(digest_file runtime/launcher.sh)" != "$(digest_file "$engine/launcher.sh")" ]; then
     echo 'Custom launcher preserved. Managed restart fixes require the bundled launcher.'
+  fi
+  if [ "$(digest_file "$engine/service.sh")" = f1cc4425ec8ea6c3754ecd37e9e21a89cc125921c18538ec65bede5e8b59fad1 ];then
+    cp runtime/service.sh "$upgrade/service.sh"
+    chmod 755 "$upgrade/service.sh"
+  elif [ "$(digest_file runtime/service.sh)" != "$(digest_file "$engine/service.sh")" ];then
+    echo 'Custom service script preserved. Verify its firmware compatibility.'
   fi
   echo 'Keeping existing managed engine and settings.'
 elif [ -x /opt/etc/init.d/S51nfqws2 ] && [ -f /opt/etc/nfqws2/nfqws2.conf ]; then
@@ -67,7 +80,7 @@ else
   [ -d "/sys/class/net/$wan" ] || stop 'WAN interface not present'
   echo "Preparing Zapret 2 for $cpu, WAN $wan"
   ( umask 022; mkdir -p /opt/share )
-  stage=$(mktemp -d /opt/share/.zapretui.XXXXXX)
+  stage=$(private_dir /opt/share/.zapretui)
   cp -R runtime/. "$stage/"
   cp "cpu/$cpu" "$stage/nfqws2"
   # Services run as nobody and must be able to read their own rules and Lua sources.
@@ -76,21 +89,21 @@ else
   chmod 755 "$stage/nfqws2" "$stage/launcher.sh" "$stage/service.sh"
   sed -i "s/^ISP_INTERFACE=.*/ISP_INTERFACE=\"$wan\"/" "$stage/nfqws2.conf"
   sh -n "$stage/nfqws2.conf" && sh -n "$stage/service.sh" || stop 'Invalid engine configuration'
-  expected=$(sha256sum "cpu/$cpu" | awk '{print $1}')
-  [ "$(sha256sum "$stage/nfqws2" | awk '{print $1}')" = "$expected" ] || stop 'Engine copy damaged'
+  expected=$(digest_file "cpu/$cpu")
+  [ -n "$expected" ] && [ "$(digest_file "$stage/nfqws2")" = "$expected" ] || stop 'Engine copy damaged'
   "$stage/nfqws2" --version || stop 'Engine cannot run on this CPU or USB mount'
   mv "$stage" "$engine"
   stage=
   fresh=1
 fi
 mkdir -p /jffs/addons
-stage=$(mktemp -d /jffs/addons/.zapretui.XXXXXX)
+stage=$(private_dir /jffs/addons/.zapretui)
 cp index.asp zapretui.sh "$stage/"
 chmod 755 "$stage" "$stage/zapretui.sh"
 chmod 644 "$stage/index.asp"
 old=
 if [ -d "$gui" ]; then
-  old=$(mktemp -d /jffs/addons/.zapretui-old.XXXXXX)
+  old=$(private_dir /jffs/addons/.zapretui-old)
   mv "$gui" "$old/previous"
   echo "Previous GUI saved in $old/previous"
 fi
@@ -106,9 +119,12 @@ if ! mv "$stage" "$gui" || ! "$gui/zapretui.sh" install; then
 fi
 stage=
 if [ -n "$upgrade" ];then
-  mv -f "$upgrade" "$engine/launcher.sh"
-  upgrade=
-  echo 'Managed launcher updated.'
+  for item in launcher.sh service.sh;do
+    if [ -f "$upgrade/$item" ];then
+      mv -f "$upgrade/$item" "$engine/$item"
+      echo "Managed $item updated."
+    fi
+  done
 fi
 echo 'Open VPN > Zapret in Merlin. Hard-refresh the page after installing.'
 if [ "$fresh" = 1 ];then

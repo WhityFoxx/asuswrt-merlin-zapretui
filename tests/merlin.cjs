@@ -2,7 +2,7 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
-const html=execFileSync('tar',['-xOf','dist/zapretui-0.3.1.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
+const html=execFileSync('tar',['-xOf','dist/zapretui-0.3.2.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
 assert(!html.includes('const preview=true'));
 (async()=>{
  const browser=await chromium.launch();

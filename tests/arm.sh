@@ -7,7 +7,7 @@ trap 'rm -rf -- "$stage"' EXIT
 mkdir "$stage/bin" "$stage/dev" "$stage/etc"
 cp "$1"/{busybox,qemu-arm-static,qemu-aarch64-static} "$stage/bin/"
 chmod 755 "$stage"/bin/*
-cp src/strategy.awk "$stage/"
+cp src/strategy.awk install.sh "$stage/"
 cp "dist/$(cut -d ' ' -f3 dist/SHA256SUMS)" "$stage/package.tgz"
 cd "$stage"
 : > dev/null
@@ -17,6 +17,7 @@ cat > check.sh <<'TEST'
 set -eu
 export PATH=/bin
 /bin/busybox --install -s /bin
+rm -f /bin/mktemp
 tar -xzf package.tgz
 cd zapretui
 sha256sum -c SHA256SUMS >/dev/null
@@ -36,7 +37,27 @@ printf '%s\n' '#!/bin/sh' 'exit 0' >/sbin/mount
 cp /sbin/mount /sbin/iptables
 chmod +x /sbin/*
 printf '%s\n' 'index: "menu_VPN",' '{url: "user2.asp", tabName: "X-RAY"},' '{url: "NULL", tabName: "__INHERIT__"}' >/www/require/modules/menuTree.js
-for i in 1 2;do sh zapretui.sh install;done
+# Run the public bootstrap with an offline download fixture.
+mkdir -p /opt/bin
+cp /sbin/mount /opt/bin/opkg
+cp cpu/armv7 "$d/nfqws2"
+printf 'tmp / tmpfs rw 0 0\ntmp /jffs tmpfs rw 0 0\ntmp /opt tmpfs rw 0 0\n' >/proc/mounts
+ln -s /proc/mounts /etc/mtab
+cat > /sbin/curl <<'FETCH'
+#!/bin/sh
+while [ "$#" -gt 0 ] && [ "$1" != -o ];do shift;done
+[ "$2" = package.tgz ] && cp /download "$2"
+FETCH
+chmod +x /sbin/curl
+echo damaged >/download
+if sh /install.sh;then exit 1;fi
+cp /package.tgz /download
+sh /install.sh --check
+[ ! -e /www/user/user3.asp ]
+cat /install.sh | sh
+[ -L /www/user/user3.asp ]
+[ -z "$(find /tmp -name 'zui.*')" ]
+sh zapretui.sh install
 grep -q X-RAY /tmp/menuTree.js
 [ "$(grep -c zapretui-hook /jffs/scripts/service-event-end)" = 1 ]
 sh zapretui.sh event 'restart zui12345678pbaseX2-s-2-d-1-1-0-0'
@@ -69,6 +90,12 @@ mv /real "$d/service.sh"
 echo 'BusyBox registration, strategy round trip, unregistration and simulated queue release passed'
 sed '/^case "\$1" in/,$d' "$d/service.sh" >/definitions
 set +u
+(
+  . /definitions
+  create_running_config
+  grep -q '^NFQUEUE_NUM=300' "$RUNFILE"
+  remove_running_config
+)
 for cpu in armv7 aarch64; do
   q=qemu-arm-static
   [ "$cpu" != aarch64 ] || q=qemu-aarch64-static

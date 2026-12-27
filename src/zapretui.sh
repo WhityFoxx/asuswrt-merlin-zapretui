@@ -4,6 +4,7 @@ set -u
 export LC_ALL=C
 export PATH=/sbin:/bin:/usr/sbin:/usr/bin:/opt/bin:/opt/sbin
 umask 077
+# PORTABLE
 APP=/jffs/addons/zapretui
 WEB=/www/user
 DATA=$WEB/zapretui
@@ -172,11 +173,13 @@ prepare() {
   target=$1
   [ -f "$target" ] && [ ! -L "$target" ] && [ -w "$target" ] || { RESULT=readonly; return 1; }
   [ "$(wc -c < "$target")" -le 1048576 ] || { RESULT=large; return 1; }
-  work=$(mktemp -d "$target.zui.XXXXXX") || { RESULT=write; return 1; }
+  work=$(private_dir "$target.zui") || { RESULT=write; return 1; }
   cp -p "$target" "$work/new" && cp -p "$target" "$work/old" || { RESULT=write; return 1; }
 }
 commit() {
-  cmp -s "$target" "$work/old" || { RESULT=changed; return; }
+  if ! cmp -s "$target" "$work/old" 2>/dev/null;then
+    previous=$(digest_file "$work/old") && [ -n "$previous" ] && [ "$previous" = "$(digest_file "$target")" ] || { RESULT=changed;return; }
+  fi
   mv -f "$work/old" "$target.zui-backup" && mv -f "$work/new" "$target" || { RESULT=write; return; }
   if [ "$was" = yes ] && ! service restart; then
     if mv -f "$target.zui-backup" "$target" && service restart; then RESULT=rollback
@@ -384,7 +387,7 @@ case "${1:-}" in
   check)
     detect
     printf 'Engine %s\nMode %s\n' "$ENGINE" "$MODE"
-    for tool in openssl awk sed mktemp cmp;do type "$tool" >/dev/null 2>&1 || say "Missing tool: $tool";done
+    for tool in openssl awk sed mkdir;do type "$tool" >/dev/null 2>&1 || say "Missing tool: $tool";done
     [ -r /proc/net/netfilter/nfnetlink_queue ] || say 'NFQUEUE counters unavailable'
     [ "$ENGINE" != missing ];;
   *) fail 'Use check, resources, install, mount or uninstall';;
