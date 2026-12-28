@@ -17,7 +17,8 @@ def payload():
         files['runtime/lists/'+name+'.list']=b''
     files['runtime/launcher.sh']=(root/'src/launcher.sh').read_text().replace('# FLOW',service_fragment()).encode()
     files['runtime/strategy.awk']=(root/'src/strategy.awk').read_text().encode()
-    files['runtime/ipset.awk']=(root/'src/ipset.awk').read_text().encode()
+    for parser in ('ipset','xrayip'):
+        files['runtime/'+parser+'.awk']=((root/'src/ipv4.awk').read_text()+(root/'src'/(parser+'.awk')).read_text()).encode()
     files['runtime/nfqws.conf']=b'''ISP_INTERFACE=auto
 MODE_FILTER=hostlist
 NFQWS_OPT="--filter-tcp=80,443 --dpi-desync=multisplit --dpi-desync-split-pos=1 <HOSTLIST>"
@@ -25,5 +26,5 @@ NFQWS_OPT="--filter-tcp=80,443 --dpi-desync=multisplit --dpi-desync-split-pos=1 
 ZUI_ALT=f14
 # ZapretUI end
 '''
-    files['runtime/version']=b'ZapretUI Classic 1.3.0 / nfqws v72.13\n'
+    files['runtime/version']=b'ZapretUI Classic 1.4.0 / nfqws v72.13\n'
     return files

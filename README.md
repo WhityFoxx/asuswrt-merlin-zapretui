@@ -1,8 +1,8 @@
-# ZapretUI Classic 1.3.0 для Asuswrt-Merlin
+# ZapretUI Classic 1.4.0 для Asuswrt-Merlin
 
 Ветка `classic` устанавливает [Zapret 1 v72.13](https://github.com/bol-van/zapret/releases/tag/v72.13) с движком `nfqws`. В [main](https://github.com/WhityFoxx/asuswrt-merlin-zapretui/tree/main) остаётся Zapret 2.
 
-## Обновление Classic 1.0.0–1.2.0 и переход с ZapretUI 0.3.x
+## Обновление Classic 1.0.0–1.3.0 и переход с ZapretUI 0.3.x
 
 С версии 1.0.2 защитная метка nfqws и правило исключения из очереди используют один бит `0x20000000`. На тестовом RT-AX58U трафик из LAN уже имел прежний бит `0x40000000`. Поэтому правила пропускали его мимо nfqws. Обновление не меняет метки Xray и не отключает ускорение роутера.
 
@@ -11,7 +11,7 @@
 Закройте старую вкладку панели и выполните в SSH на роутере под администратором. Нужны ARMv7 или ARM64, Merlin с поддержкой дополнений, включённые пользовательские скрипты JFFS, Entware на USB, iptables с NFQUEUE и connbytes. Установщик проверяет наличие 512 КиБ на JFFS и 10 МиБ на /opt. Работает без mktemp.
 
 ```sh
-curl -q -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/classic-v1.3.0/install.sh | sh
+curl -q -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/classic-v1.4.0/install.sh | sh
 ```
 
 Команда загружает установщик из тега. Он сверяет SHA-256 архива до распаковки. Для проверки только загрузки и хеша используйте `sh -s -- --check` вместо `sh` в конце команды.
@@ -22,6 +22,29 @@ curl -q -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretu
 4. Если старый движок работал, установщик запускает Classic. Иначе откройте **VPN → Zapret 1**, обновите страницу с Ctrl+F5, проверьте Domains → Included и нажмите Start. После перезагрузки роутера запустите движок вручную.
 
 ![Панель стратегий](dist/Flowseal.png)
+
+## Импорт из XrayUI в IPSet
+
+1. Откройте **VPN → Zapret 1 → IPSet** и выберите **Included** или **Excluded**.
+2. Нажмите **Load Xray sets**. Панель запросит имена доступных наборов с этого роутера. Выберите набор и нажмите **Insert**. Можно повторить для нескольких наборов или ввести названия вручную.
+3. Нажмите **Preview import**. В **Review IP addresses and networks** проверьте добавляемые адреса и сети. До подтверждения файлы списков не меняются.
+4. Нажмите **Add … entries** и подтвердите. Xray продолжает работать. Если запущен Zapret, он один раз перезапустится.
+
+![Предпросмотр импорта из XrayUI на демонстрационных данных](dist/XraySets.png)
+
+Для тега базы можно использовать `ipset:telegram` или `geoip:telegram`. Поддерживаются несколько имён, адреса и сети в одном поле или TXT, по одной записи на строку. В примере используются теги Google и Telegram.
+
+```text
+ipset:google
+ipset:telegram
+192.0.2.10
+```
+
+Для чтения [базы XrayUI](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/blob/ac95a5b6695bc00d11637cd51eac71c0add0f5e3/src/backend/geodata.sh) используются установленные на роутере `/opt/sbin/geoip.dat` и `/opt/share/xrayui/v2dat`. Проверено с [v2dat 2.2.0](https://github.com/DanielLavrushin/v2dat/releases/tag/v2.2.0). Наличие тега зависит от выбранной базы. Доменные группы GeoSite и группы IP могут отличаться.
+
+При наличии утилиты ipset также показываются активные [наборы IPv4 XrayUI](https://github.com/DanielLavrushin/asuswrt-merlin-xrayui/blob/ac95a5b6695bc00d11637cd51eac71c0add0f5e3/src/backend/_globals.sh). Это `ipset:XRAYUI_PROXY4`, `ipset:XRAYUI_BYPASS4`, `ipset:XRAYUI_PROXY4_NET` и `ipset:XRAYUI_BYPASS4_NET`. Импортируются адреса без таймеров. Выбор **Included** или **Excluded** определяет действие в Zapret независимо от названия исходного набора.
+
+Импорт создаёт локальную копию IPv4 на момент предпросмотра. После обновления базы или изменения активного набора повторите импорт для добавления новых адресов. Старые записи автоматически не удаляются. Панель сохраняет существующие строки, пропускает IPv6, повторы и адреса, уже покрытые сетью в любом из двух списков. Если имя отсутствует, чтение не завершилось или итоговый список превысит 5 000 строк, весь импорт отклоняется. Для обычной вставки адресов XrayUI не требуется.
 
 ## IPSet для адресов назначения
 
@@ -121,4 +144,8 @@ git show classic-v1.1.0:dist/zapretui-1.1.0.tar.gz > .work/classic110.tgz
 bash tests/migration.sh .work/busybox .work/old.tgz .work/classic110.tgz
 git show classic-v1.2.0:dist/zapretui-1.2.0.tar.gz > .work/classic120.tgz
 bash tests/migration.sh .work/busybox .work/old.tgz .work/classic120.tgz
+git show classic-v1.3.0:dist/zapretui-1.3.0.tar.gz > .work/classic130.tgz
+bash tests/migration.sh .work/busybox .work/old.tgz .work/classic130.tgz
 ```
+
+Для проверки с настоящим v2dat передайте четвёртым аргументом папку с `v2dat-arm64`, `v2dat-armv7` и обоими статическими QEMU. Пятый аргумент необязателен. Это путь к `geoip.dat` из [тестового выпуска Loyalsoldier](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/tag/202612281612) для проверки импорта Google и Telegram.

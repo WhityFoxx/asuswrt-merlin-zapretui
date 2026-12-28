@@ -16,6 +16,8 @@ INCLUDE=$PRIVATE/lists/user.list
 EXCLUDE=$PRIVATE/lists/exclude.list
 IPIN=$PRIVATE/lists/ipinclude.list
 IPOUT=$PRIVATE/lists/ipexclude.list
+V2DAT=/opt/share/xrayui/v2dat
+GEOIP=/opt/sbin/geoip.dat
 has_domains(){ grep -Eq '^\^?[A-Za-z0-9.-]+[[:space:]]?$' "$INCLUDE"; }
 has_ips(){ grep -Eq '^[0-9]' "$IPIN"; }
 PIDFILE=$RUN/classic.pid
@@ -72,6 +74,7 @@ domains() {
   [ -f "$1" ] && [ ! -L "$1" ] || return 0
   # Selection bits refer to exactly the rows emitted by this function.
   case "$1" in "$IPIN"|"$IPOUT"|"$IPIN".zui.*/old|"$IPOUT".zui.*/old) is_ip=1;;*) is_ip=0;;esac
+  if [ "$1" = "$RUN/geo.add" ];then is_ip=$ip_geo;fi
   awk -v ip="$is_ip" -v bits="${2:-}" -v expected="${3:-0}" -v lf="${4:-0}" -v guard="${5:-}" '
     BEGIN {weight[0]=1;weight[1]=2;weight[2]=4;weight[3]=8}
     NR>5000 {if(bits!="")too_big=1;exit}
@@ -251,9 +254,14 @@ decode_batch() {
 # The receipt binds one staged import to both original files and its destination.
 # All paths below are fixed, including for untrusted geosite tags.
 geo_paths() {
+  ip_geo=0
   case "$ARG" in
     i*) file=$INCLUDE;other=$EXCLUDE;dest=i;;
     x*) file=$EXCLUDE;other=$INCLUDE;dest=x;;
+    j*|y*)
+      [ "$OP" != longdel ] || { RESULT=invalid;return 1; }
+      ip_geo=1
+      case "$ARG" in j*) file=$IPIN;other=$IPOUT;dest=j;;y*) file=$IPOUT;other=$IPIN;dest=y;;esac;;
     *) RESULT=invalid;return 1;;
   esac
   ARG=${ARG#?}
@@ -268,15 +276,58 @@ geo_receipt() {
     printf '%s\n' "$digest"
   done
 }
+# Only read the four IPv4 sets defined by XrayUI. No restore or edits.
+xray_sets() {
+  if [ -x "$V2DAT" ] && [ -s "$GEOIP" ];then
+    "$V2DAT" unpack geoip -p -t "$GEOIP" 2>/dev/null | awk '
+      {t=tolower($0)}
+      length(t)<=63 && t~/^[a-z0-9][a-z0-9.!_-]*$/ && t!~/^xrayui_/ {print "ipset:" t}'
+  fi
+  ipset list -n 2>/dev/null | awk '/^XRAYUI_(PROXY|BYPASS)4(_NET)?$/ {print "ipset:" $0}'
+}
+xray_stream() {
+  set --
+  for tag in $tags;do
+    case "$tag" in
+      xrayui_proxy4|xrayui_bypass4|xrayui_proxy4_net|xrayui_bypass4_net)
+        name=$(printf '%s' "$tag" | tr a-z A-Z)
+        ipset save "$name" 2>/dev/null || return 1;;
+      xrayui_*) return 1;;
+      *) set -- "$@" -f "$tag";;
+    esac
+  done
+  if [ "$#" -gt 0 ];then
+    [ -x "$V2DAT" ] && [ -s "$GEOIP" ] || return 1
+    "$V2DAT" unpack geoip -p "$@" "$GEOIP" 2>/dev/null || return 1
+  fi
+  echo '@complete'
+}
+xray_preview() {
+  printf '%s\n' "$hosts" > "$RUN/geo.request" || return 8
+  tags=$(awk '
+    NR>256 {exit 5}
+    /^(ipset|geoip):/ {
+      sub(/^[^:]+:/,"")
+      if(length>63 || !/^[a-z0-9][a-z0-9.!_-]*$/)exit 2
+      if(!seen[$0]++)print
+    }' "$RUN/geo.request") || return "$?"
+  [ -n "$tags" ] || return 2
+  xray_stream | awk -v stats="$RUN/geo.stats" -f "$PRIVATE/xrayip.awk" "$other" "$file" "$RUN/geo.request" - > "$RUN/geo.add"
+}
 geo_preview() {
   geo_paths && decode_batch || return
   rm -f "$RUN/geo.receipt" "$RUN/geo.stats"
+  if [ "$ip_geo" = 1 ];then
+    xray_preview
+  else
   [ -f "$PRIVATE/geosite.txt" ] && [ ! -L "$PRIVATE/geosite.txt" ] || { RESULT=catalog;return; }
   printf '%s\n' "$hosts" | awk -v stats="$RUN/geo.stats" '
 # GEOSITE_AWK
   ' - "$other" "$file" "$PRIVATE/geosite.txt" > "$RUN/geo.add"
+  fi
   case "$?" in
     0) :;;2) RESULT=invalid;return;;5) RESULT=large;return;;
+    9) RESULT=xraymissing;return;;
     6) RESULT=unknownsite;return;;7) RESULT=catalog;return;;*) RESULT=write;return;;
   esac
   read -r count duplicates conflicts skipped < "$RUN/geo.stats" || { RESULT=write;return; }
@@ -427,6 +478,7 @@ dispatch() {
 
 work=
 cleanup() {
+  rm -f "$RUN/geo.request"
   if [ -n "$work" ]; then rm -f "$work/new" "$work/old"; rmdir "$work" 2>/dev/null; fi
   rmdir "$RUN/lock" 2>/dev/null
 }
@@ -451,16 +503,21 @@ handle() {
   case "$(printf '%s' "$token" | cut -c9)" in
     q) OP=read;; s) OP=start;; t) OP=stop;; r) OP=restart;; m) OP=mode;; p) OP=strategy;;
     a) OP=add;; d) OP=del;; b) OP=omit;; e) OP=undo;;
-    g) OP=geopreview;; u) OP=geoapply;; l) OP=longdel;; k) OP=remove;;
+    g) OP=geopreview;; u) OP=geoapply;; l) OP=longdel;; k) OP=remove;; v) OP=xraysets;;
     j) OP=ipinclude;; y) OP=ipexclude;;
     c) OP=chunk;; i) OP=include;; x) OP=exclude;; *) exit 1;;
   esac
   [ -d "$DATA" ] || exit 1
   lock
-  if [ "$OP" = chunk ] || [ "$OP" = geopreview ];then
-    if [ "$OP" = chunk ];then receive_part;else geo_preview;fi
+  if [ "$OP" = chunk ] || [ "$OP" = geopreview ] || [ "$OP" = xraysets ];then
+    case "$OP" in chunk) receive_part;; geopreview) geo_preview;; esac
     {
       printf '{"id":"%s","result":"%s"' "$ID" "$RESULT"
+      if [ "$OP" = xraysets ];then
+        printf ',"sets":['
+        xray_sets | sort -u | awk '{printf "%s\"%s\"",sep,$0;sep=","}'
+        printf ']'
+      fi
       if [ "$OP" = geopreview ] && [ "$RESULT" = ok ];then
         printf ',"job":"%s","duplicates":%d,"conflicts":%d,"skip":%d,"names":[' "$job" "$duplicates" "$conflicts" "$skipped"
         domains "$RUN/geo.add"

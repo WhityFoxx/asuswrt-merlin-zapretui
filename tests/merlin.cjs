@@ -2,7 +2,7 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
-const html=execFileSync('tar',['-xOf','dist/zapretui-1.3.0.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
+const html=execFileSync('tar',['-xOf','dist/zapretui-1.4.0.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
 assert(!html.includes('const preview=true'));
 (async()=>{
  const browser=await chromium.launch();
@@ -28,8 +28,12 @@ assert(!html.includes('const preview=true'));
   if(u.pathname==='/applyapp.cgi'){
     const body=JSON.parse(decodeURIComponent(r.request().postData()));
     const token=body.rc_service;
-    assert.equal(body.action_mode,'apply');assert.match(token,/^restart_zui[0-9a-f]{8}[qmapcixgukjy]/);
+    assert.equal(body.action_mode,'apply');assert.match(token,/^restart_zui[0-9a-f]{8}[qmapcixgukjyv]/);
     assert(token.length<=105);
+    if(token[19]==='v'){
+      partAck={id:token.slice(11,19),result:'ok',sets:['ipset:test','ipset:XRAYUI_PROXY4']};
+      return r.fulfill({json:{}});
+    }
     if(token[19]==='c'){
       const seq=Number(token.slice(29,33));
       if(seq===0){job=token.slice(20,29);body64=''}
@@ -42,8 +46,9 @@ assert(!html.includes('const preview=true'));
     if(token[19]==='g'){
       assert.equal(token.slice(20,29),job);
       assert.equal(+token.slice(29),body64.length);
-      assert.equal(Buffer.from(body64,'base64url').toString(),'geosite:google');
-      partAck={id:token.slice(11,19),result:'ok',job,names:['google.com','^accounts.google.com'],skip:1,duplicates:2,conflicts:1};
+      const ip=job[0]==='y';
+      assert.equal(Buffer.from(body64,'base64url').toString(),ip?'ipset:test\nipset:xrayui_proxy4':'geosite:google');
+      partAck={id:token.slice(11,19),result:'ok',job,names:ip?['203.0.113.0/25','203.0.113.244']:['google.com','^accounts.google.com'],skip:1,duplicates:2,conflicts:1};
       return r.fulfill({json:{}});
     }
     if(token[19]==='k'){
@@ -59,7 +64,7 @@ assert(!html.includes('const preview=true'));
     }
     if(token[19]==='u'){
       assert.equal(token.slice(20),job);
-      state[job[0]==='i'?'include':'exclude'].push(...partAck.names);
+      state[keys[job[0]]].push(...partAck.names);
     }
     if(keys[token[19]]){
       assert.equal(token[19]+token.slice(20,28),job);
@@ -151,6 +156,16 @@ assert(!html.includes('const preview=true'));
  await page.click('#clearList');await page.click('#yes');
  await page.waitForFunction(()=>document.querySelector('#total').textContent==='0 entries');
  assert.deepEqual(state.ipexclude,[]);assert.equal(state.ipinclude.length,2);assert.deepEqual(state.include,['test.net']);
+ await page.click('#loadSets');await page.waitForSelector('#insertSet:enabled');
+ await page.fill('#host','geoip:TEST');
+ await page.selectOption('#setChoice','ipset:XRAYUI_PROXY4');await page.click('#insertSet');
+ await page.click('#add');await page.waitForSelector('#geoResult');
+ assert.deepEqual(state.ipexclude,[]);
+ assert.match(await page.textContent('#geoCounts'),/1 IPv6/);
+ await page.click('#add');assert.match(await page.textContent('#question'),/IPSet · Excluded/);
+ await page.click('#yes');await page.waitForSelector('[aria-label="Remove 203.0.113.0/25"]');
+ assert.deepEqual(state.ipexclude,['203.0.113.0/25','203.0.113.244']);
+ assert.deepEqual(state.include,['test.net']);
  Object.assign(state,{engine:'classic',strategy:'base',flow:1});
  await page.click('#refresh');await page.waitForSelector('#refresh:enabled');
  await page.click('[data-tab=strategy]');await page.selectOption('#flowChoice','f14');

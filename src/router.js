@@ -15,7 +15,7 @@ async function send(op,arg){
   const job=nonce(),encoded=encodeData(lines.join('\n'));
   const parts=encoded.match(/.{1,72}/g);
   for(const [i,part] of parts.entries()){
-   notify((geo?'Resolving GeoSite':op==='remove'?'Sending selection':longDelete?'Removing domain':'Sending '+lines.length+' entries')+' · '+(i+1)+' of '+parts.length);
+   notify((geo?(ipList(dest)?'Reading Xray sets':'Resolving GeoSite'):op==='remove'?'Sending selection':longDelete?'Removing domain':'Sending '+lines.length+' entries')+' · '+(i+1)+' of '+parts.length);
    const ack=await exchange('chunk',codes[dest]+job+String(i).padStart(4,'0')+part);
    if(ack.result!=='ok')return {...state,result:ack.result};
   }
@@ -31,8 +31,8 @@ async function exchange(op,data){
  if(token.length>105)throw Error('Event too long');
  window.httpApi.nvramSet({action_mode:'apply',rc_service:token},()=>{});
  // Never retry a mutation automatically. Wait for its own acknowledgement.
- const chunk=op==='chunk'||op==='geopreview',path=chunk?'upload':'state';
- const deadline=Date.now()+(op==='read'?9000:chunk?15000:60000);
+ const chunk=op==='chunk'||op==='geopreview'||op==='xraysets',path=chunk?'upload':'state';
+ const deadline=Date.now()+(op==='read'?9000:op==='chunk'?15000:60000);
  while(Date.now()<deadline){
   await sleep(chunk?350:op==='read'?420:800);
   const controller=new AbortController();

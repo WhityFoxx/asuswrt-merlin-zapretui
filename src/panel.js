@@ -27,7 +27,9 @@ const codes={read:'q',start:'s',stop:'t',restart:'r',mode:'m',add:'a',omit:'b',d
 Object.assign(codes,{include:'i',exclude:'x',chunk:'c',geopreview:'g',geoapply:'u',longdel:'l'});
 Object.assign(labels,{include:'Include domains',exclude:'Exclude domains',geoapply:'Import GeoSite',longdel:'Remove domain'});
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-Object.assign(codes,{remove:'k',ipinclude:'j',ipexclude:'y'});
+Object.assign(codes,{remove:'k',ipinclude:'j',ipexclude:'y',xraysets:'v'});
+labels.geoapply='Import list';
+errors.xraymissing='Cannot read the requested Xray set. Load Xray sets to check availability.';
 Object.assign(labels,{ipinclude:'Include IPs',ipexclude:'Exclude IPs'});
 const ipList=key=>key==='ipinclude'||key==='ipexclude';
 const destination=key=>({include:'Included',exclude:'Excluded',ipinclude:'IPSet · Included',ipexclude:'IPSet · Excluded'})[key];
@@ -69,7 +71,7 @@ function confirmChange(op,arg){
  $('removeDetails').hidden=op!=='remove';$('removeDetails').open=false;
  text('removeNames','');text('yes','Confirm');$('yes').classList.toggle('destructive',op==='remove');
  text('question',Array.isArray(arg)?'Add '+arg.length+' '+noun(op,arg.length)+' to '+destination(op)+'?':labels[op]+(arg?' · '+arg:'')+'?');
- if(op==='geoapply')text('question','Add '+arg.names.length+' new domains to '+(list==='include'?'Included':'Excluded')+'?');
+ if(op==='geoapply')text('question','Add '+arg.names.length+' new '+noun(list,arg.names.length)+' to '+destination(list)+'?');
  if(op==='strategy') text('question',arg.endsWith('Xbase')?'Restore the original packet strategy?':'Apply '+strategyName(arg.split('X')[1])+'?');
  text('reason',op==='stop'?'Filtering will stop until the service starts again.':op==='start'?'Start the installed service using its saved configuration.':state.pid?'This will restart Zapret and may briefly interrupt connections.':'Changes take effect when the service next starts.');
  if(op==='strategy'&&/^f\d\dd$/.test(arg.split('X')[1]))$('reason').append(' Extra Discord ports will be queued. Voice and STUN traffic on those ports cannot use domain lists.');
@@ -98,6 +100,8 @@ function controls(){
  $('clearList').disabled=disabled||!state?.[list]?.length;
  for(const btn of all('[data-list],#host,#importHosts,#clearHosts,#keepHosts'))btn.disabled=editing||readingFile;
  if(readingFile||geoDraft&&!geoDraft.names.length)$('add').disabled=true;
+ $('loadSets').disabled=disabled||busy||readingFile;
+ $('insertSet').disabled=$('setChoice').disabled=disabled||busy||readingFile||!$('setChoice').value.startsWith('ipset:');
  $('refresh').disabled=busy;
  strategyControls(disabled);
 }
@@ -127,7 +131,7 @@ async function request(op='read',arg=''){
     if(op==='mode')dirty=false;
     if(op==='strategy')draftKey='';
     if(['add','omit','include','exclude','ipinclude','ipexclude','geoapply'].includes(op)){
-      if(op==='geoapply')notify('Added '+arg.names.length+' domains to '+(list==='include'?'Included':'Excluded')+'.');
+      if(op==='geoapply')notify('Added '+arg.names.length+' '+noun(list,arg.names.length)+' to '+destination(list)+'.');
       $('host').value='';$('search').value='';page=0;drafts[list]='';$('list')._sig=null;
       if(Array.isArray(arg))notify('Added '+arg.length+' '+noun(op,arg.length)+' to '+destination(op)+'.');
     }
@@ -210,9 +214,11 @@ function renderList(){
  const ip=ipList(list);
  all('.seg button').forEach(el=>el.classList.toggle('active',(ip?'ip':'')+el.dataset.list===list));
  text('listTitle',ip?'IPSet · IPv4 destinations':'Domain lists');
- text('entryLabel',ip?'IPv4 addresses & CIDR':'Domains & GeoSite');
+ text('entryLabel',ip?'IPv4, CIDR & Xray sets':'Domains & GeoSite');
+ $('xrayTools').hidden=!ip;
+ text('geoSummary',ip?'Review IP addresses and networks':'Preview hostlist');
  $('domainHelp').hidden=ip;$('ipHelp').hidden=!ip;
- $('host').placeholder=ip?'192.0.2.10\n198.51.100.0/24':'geosite:google\ngeosite:discord\nexample.com';
+ $('host').placeholder=ip?'ipset:private\n192.0.2.10\n198.51.100.0/24':'geosite:google\ngeosite:discord\nexample.com';
  $('search').placeholder=ip?'Search IPs or networks':'Search domains';
  $('search').setAttribute('aria-label',$('search').placeholder);
  text('keepHosts',ip?'Keep only new IPs':'Keep only new domains');
@@ -294,8 +300,11 @@ function reviewHosts(){
    let host=ip?line.split('#')[0].trim():line.trim().toLowerCase().replace(/\\\./g,'.').replace(/\\$/,'');
    if(!host||host.startsWith('#')||/^\x60{1,3}$/.test(host))continue;
    if(ip){
+     if(/^(ipset|geoip):[a-z0-9][a-z0-9.!_-]{0,62}$/i.test(host)){
+       tags.add(host.toLowerCase().replace(/^geoip:/,'ipset:'));continue
+     }
      host=parseIP(host);
-     if(!host){problems.push('Line '+(i+1)+' needs IPv4 or a network address with /1 to /32.');continue}
+     if(!host){problems.push('Line '+(i+1)+' needs IPv4, a network (/1 to /32) or ipset:tag.');continue}
    }
    if(/^geosite:[a-z0-9][a-z0-9_!-]{0,62}$/.test(host))tags.add(host);
    else if(!ip&&!valid(host))problems.push('Line '+(i+1)+' needs a plain domain, ^exact.name or geosite:tag.');
@@ -306,9 +315,9 @@ function reviewHosts(){
  const lines=[...tags,...names];
  const limit=lines.length>256?'Add up to 256 new entries at once.':seen.size>5000?'The list would exceed 5,000 entries.':
    lines.join('\n').length>16384?'Use at most 16 KiB of input per batch.':'';
- const status=(tags.size?tags.size+' GeoSite '+(tags.size===1?'list':'lists')+(names.length?' + '+names.length+' domains':''):names.length+' new')+
+ const status=(tags.size?tags.size+(ip?' Xray ':' GeoSite ')+(tags.size===1?'list':'lists')+(names.length?' + '+names.length+' '+noun(list,names.length):''):names.length+' new')+
   (duplicates?' · '+duplicates+' duplicate'+(duplicates===1?'':'s')+' skipped':'');
- text('hostReport',!input.trim()?(ip?'One per line. Example: 198.51.100.0/24':'One per line. Try geosite:google or example.com.'):limit||status+(problems.length?' · '+problems.length+' to review. '+problems[0]:''));
+ text('hostReport',!input.trim()?(ip?'One per line. Use ipset:tag or geoip:tag.':'One per line. Try geosite:google or example.com.'):limit||status+(problems.length?' · '+problems.length+' to review. '+problems[0]:''));
  $('hostReport').classList.toggle('warn',!!limit||!!problems.length);
  $('clearHosts').hidden=!input;
  $('keepHosts').hidden=!lines.length||!problems.length;
@@ -318,18 +327,20 @@ function reviewHosts(){
 }
 async function previewGeo(lines){
  if(busy||offline)return;
- editing=busy=true;controls();notify('Resolving GeoSite lists…');
+ const ip=ipList(list);
+ editing=busy=true;controls();notify(ip?'Reading Xray sets…':'Resolving GeoSite lists…');
  try{
    const info=await send('geopreview',{dest:list,lines});
-   if(info.result!=='ok')return notify(errors[info.result]||'Unable to read GeoSite lists.',true);
-   if(!Array.isArray(info.names)||!info.names.every(valid))throw Error('Invalid GeoSite preview');
+   if(ip&&info.result==='unknownsite')return notify('Unknown Xray tag. Load Xray sets and choose an available name.',true);
+   if(info.result!=='ok')return notify(errors[info.result]||'Unable to read lists.',true);
+   if(!Array.isArray(info.names)||!info.names.every(ip?parseIP:valid))throw Error('Invalid preview');
    geoDraft=info;
-   text('geoTitle',info.names.length+' new domains for '+(list==='include'?'Included':'Excluded'));
-   text('geoCounts',info.duplicates+' duplicates · '+info.conflicts+' in other list · '+info.skip+' unsupported rules skipped');
+   text('geoTitle',info.names.length+' new '+noun(list,info.names.length)+' for '+destination(list));
+   text('geoCounts',info.duplicates+' duplicates · '+info.conflicts+' in other list · '+info.skip+(ip?' IPv6 entries skipped':' unsupported rules skipped'));
    text('geoNames',info.names.join('\n'));
    $('geoDetails').hidden=!info.names.length;
    $('geoResult').hidden=false;reviewHosts();notify('');
- }catch{notify('GeoSite preview failed. Check the router connection and retry.',true)}
+ }catch{notify('Preview failed. Check the router connection and retry.',true)}
  finally{editing=busy=false;controls()}
 }
 function setHosts(value){
@@ -338,6 +349,26 @@ function setHosts(value){
  drafts[list]=value;reviewHosts();controls();if(!offline)notify('');
 }
 
+$('loadSets').onclick=async()=>{
+ if(busy||offline)return;
+ editing=busy=true;controls();notify('Reading XrayUI list names…');
+ const select=$('setChoice');
+ select.replaceChildren(element('option','No sets loaded'));
+ try{
+   const info=await send('xraysets','');
+   const names=info.sets.filter(n=>/^ipset:[a-z0-9][a-z0-9.!_-]{0,62}$/i.test(n));
+   if(!names.length)return notify('No sets found. Check XrayUI geodata, v2dat and active IPv4 sets.',true);
+   select.replaceChildren(...names.map(n=>element('option',n)));
+   text('setHint',names.length+' available on this router. Import copies IPv4 entries once. Xray stays running.');
+   notify('');
+ }catch{notify('Could not read Xray sets. Check the router connection.',true)}
+ finally{editing=busy=false;controls()}
+};
+$('insertSet').onclick=()=>{
+ if(!ipList(list)||$('insertSet').disabled)return;
+ setHosts([$('host').value.trimEnd(),$('setChoice').value].filter(Boolean).join('\n'));
+ $('host').focus();
+};
 $('host').oninput=()=>setHosts($('host').value);
 $('clearHosts').onclick=()=>setHosts('');
 $('keepHosts').onclick=()=>setHosts(reviewHosts().lines.join('\n'));

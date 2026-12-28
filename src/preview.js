@@ -9,12 +9,17 @@ sample.strategy='base';
 sample.flow=1;
 sample.resources={total:499712,available:159744,swap:2097152,swapUsed:5120,zapret:6656,xray:42000,optFree:56421376,jffsFree:56320,footprint:520,managed:1};
 const geoGroups=/* GEO_PREVIEW */{};
+// Documentation addresses for the offline UI only.
+const demoSets={'ipset:private':['10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'],
+ 'ipset:XRAYUI_PROXY4':['192.0.2.31','198.51.100.11'],'ipset:XRAYUI_BYPASS4_NET':['203.0.113.0/24']};
 function simulateGeo({dest,lines}){
+ const ip=ipList(dest);
  const key=h=>h.replace(/^\^/,'');
- const seen=new Set(sample[dest].map(key)),other=new Set(sample[dest==='include'?'exclude':'include'].map(key)),add=new Map();
+ const otherKey={include:'exclude',exclude:'include',ipinclude:'ipexclude',ipexclude:'ipinclude'}[dest];
+ const seen=new Set(sample[dest].map(key)),other=new Set(sample[otherKey].map(key)),add=new Map();
  let skip=0,duplicates=0,conflicts=0;
  for(const line of lines){
-   const group=line.startsWith('geosite:')?geoGroups[line.slice(8)]:{hosts:[line],skip:0};
+   const group=ip&&line.startsWith('ipset:')?{hosts:demoSets[Object.keys(demoSets).find(k=>k.toLowerCase()===line)],skip:0}:line.startsWith('geosite:')?geoGroups[line.slice(8)]:{hosts:[line],skip:0};
    if(!group||!Array.isArray(group.hosts))return {result:'unknownsite'};
    skip+=group.skip;
    for(const h of group.hosts){
@@ -29,6 +34,7 @@ function simulateGeo({dest,lines}){
  return {result:'ok',job:'demo',dest,names:[...add.values()],skip,duplicates,conflicts};
 }
 async function send(op,arg){
+ if(op==='xraysets')return {sets:Object.keys(demoSets)};
  if(op==='geopreview')return simulateGeo(arg);
  if(op==='geoapply')sample[arg.dest].push(...arg.names);
  if(op==='remove'){

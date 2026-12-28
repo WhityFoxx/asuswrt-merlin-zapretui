@@ -131,6 +131,10 @@
 #zui #host::placeholder{color:#8da5b3}
 #zui #geoResult{border-left:3px solid var(--accent,#66d9ff);background:#192a34;padding:12px 14px;margin:0 0 12px;overflow-wrap:anywhere}
 #zui #geoCounts{color:var(--muted);font-size:13px;margin:5px 0}
+#zui #xrayTools{margin-top:14px;padding:12px;background:#1b2b35;border:1px solid var(--edge);border-radius:4px}
+#zui #xrayTools .row{flex-wrap:wrap}
+#zui #xrayTools select{flex:1 1 190px}
+#zui #setHint{font-size:13px;color:var(--muted);margin-top:8px}
 #zui #geoNames{max-height:175px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#ddf6ff;font:13px/1.5 Consolas,monospace;text-align:left}
 #zui .domainActions{flex-wrap:wrap}
 #zui .domainActions>div{flex:1 1 190px;min-width:0}

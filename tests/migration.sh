@@ -10,9 +10,15 @@ chmod +x "$stage/bin/busybox"
 cp tests/geosite.sh "$stage/geosite.sh"
 cp tests/bulk.sh "$stage/bulk.sh"
 cp tests/ipset.sh "$stage/ipset.sh"
+cp tests/xrayip.sh "$stage/xrayip.sh"
+if [ -n "${5:-}" ];then cp "$5" "$stage/real-geoip.dat";fi
+if [ -n "${4:-}" ];then
+  cp "$4/v2dat-arm64" "$4/v2dat-armv7" "$4/qemu-arm-static" "$4/qemu-aarch64-static" "$stage/bin/"
+  chmod 755 "$stage/bin/"*
+fi
 cp "$2" "$stage/old.tgz"
 cp "$3" "$stage/classic.tgz"
-cp dist/zapretui-1.3.0.tar.gz "$stage/package.tgz"
+cp dist/zapretui-1.4.0.tar.gz "$stage/package.tgz"
 cd "$stage"
 : > dev/null
 cat > check.sh <<'TEST'
@@ -155,6 +161,7 @@ echo 'Migration, rollback, state, menu, re-install, Classic upgrade and marks pa
 . /geosite.sh
 . /bulk.sh
 . /ipset.sh
+. /xrayip.sh
 TEST
 sed -i '/^touch "\$d\/nfqws2"/a cp -R "$d/lists" /old-expected' check.sh
 timeout 60 unshare -rnpf -R "$stage" /bin/busybox sh /check.sh
