@@ -3,6 +3,8 @@ import gzip, hashlib, io, tarfile, json
 from flowseal import profiles
 from pathlib import Path
 from engine import payload
+from geosite import catalog
+groups,geo_files=catalog()
 base = Path(__file__).resolve().parent
 src, dist = base/'src', base/'dist'
 dist.mkdir(exist_ok=True)
@@ -14,6 +16,7 @@ def page(demo):
     js = source('panel.js').replace('// TRANSPORT',source('preview.js' if demo else 'router.js')).replace('// STRATEGIES',source('strategy.js'))
     js = js.replace('/* FLOW_PROFILES */{}',json.dumps(profiles,separators=(',',':')).replace('<',r'\u003c'))
     if demo:
+        js=js.replace("/* GEO_PREVIEW */{}",json.dumps(groups,separators=(",",":")))
         head += '<style>'+source('preview.css')+'</style>'
         panel = source('preview.html').replace('<!-- PANEL -->',panel)
         body='<body>'
@@ -27,17 +30,20 @@ def page(demo):
 <td valign="top"><div id="tabMenu" class="submenuBlock"></div><div style="width:760px">''' + panel + '</div></td></tr></table><div id="footer"></div>'
     return head+'<style>'+source('panel.css')+'</style></head>'+body+panel+'<script>\n'+js+'\n</script></body></html>\n'
 (dist/'Preview.html').write_bytes(page(True).encode())
+geo=source('geosite.awk')
+assert "'" not in geo
 awk=source('strategy.awk')
 assert "'" not in awk
 def portable(name):
     return source(name).replace('# PORTABLE',source('portable.sh'))
-files={'index.asp':page(False).encode(),'zapretui.sh':portable('zapretui.sh').replace('# STRATEGY_AWK',awk).encode()}
+files={'index.asp':page(False).encode(),'zapretui.sh':portable('zapretui.sh').replace('# STRATEGY_AWK',awk).replace('# GEOSITE_AWK',geo).encode()}
 files['install.sh']=portable('install.sh').encode()
 files.update(payload())
+files.update(geo_files)
 def checksum(content):
     return hashlib.sha256(content).hexdigest()
 files['SHA256SUMS']=''.join(f'{checksum(data)}  {name}\n' for name,data in files.items()).encode()
-version='1.0.2'
+version='1.1.0'
 package=dist/f'zapretui-{version}.tar.gz'
 with package.open('wb') as out, gzip.GzipFile(filename='',mode='wb',fileobj=out,mtime=0) as stream,tarfile.open(fileobj=stream,mode='w') as archive:
     for name,data in files.items():

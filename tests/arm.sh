@@ -52,6 +52,16 @@ for cpu in armv7 aarch64;do
     done
     echo "$cpu $m passed"
   done
+  cp lists/user.list /small
+  awk '/^@/ {sel=($1=="@google");next} sel{print}' geosite.txt >lists/user.list
+  test "$(wc -l <lists/user.list)" -eq 1097
+  sed 's/MODE_FILTER=.*/MODE_FILTER=hostlist/' initial >seed
+  awk -v op=apply -v available=1 -v requested=f14Xf22d -f strategy.awk seed >nfqws.conf
+  options
+  "$q" /zapretui/cpu/$cpu --dry-run --qnum=300 --dpi-desync-fwmark="$DESYNC_MARK" $args >/output 2>&1 || { cat /output;exit 1; }
+  grep -q 'Loaded 1097 hosts' /output || { cat /output;exit 1; }
+  cp /small lists/user.list
+  echo "$cpu nfqws loaded 1097 Google hosts"
 done
 TEST
 timeout 240 unshare -cnpf -R "$stage" /bin/busybox sh /check.sh

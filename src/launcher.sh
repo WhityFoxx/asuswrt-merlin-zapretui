@@ -98,7 +98,7 @@ start(){
   if queued || pidof nfqws2 >/dev/null 2>&1 || pidof nfqws >/dev/null 2>&1;then die 'Queue or engine already active';fi
   verify
   [ -d "/sys/class/net/$wan" ] || die 'WAN not present'
-  if [ "$mode" = hostlist ];then grep -Eq '^[A-Za-z0-9.-]+$' "$D/lists/user.list" || die 'Add an included domain';fi
+  if [ "$mode" = hostlist ];then grep -Eq '^\^?[A-Za-z0-9.-]+$' "$D/lists/user.list" || die 'Add an included domain';fi
   if [ -r /proc/sys/net/netfilter/nf_conntrack_acct ] && [ "$(cat /proc/sys/net/netfilter/nf_conntrack_acct)" = 0 ];then
     echo 1 > /proc/sys/net/netfilter/nf_conntrack_acct || die 'Cannot enable conntrack accounting'
   fi

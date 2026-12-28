@@ -69,6 +69,7 @@ if [ -e "$engine" ] || [ -e "$gui" ];then
       echo 'Classic already installed. No changes made.'
       exit 0
     fi
+    [ "$hash" = 00fdcf3db6683e61eddd6cb581921113e037e33b81fb476150697a25c54fd889 ] ||
     [ "$hash" = ec2ff609f430067bb7ecfcf9e294307a5d7711c1698348432424df2d8ae9997c ] ||
       stop 'Unknown Classic launcher. Keeping your installation.'
     echo 'Updating Classic. Keeping the current strategy, mode and lists.'
@@ -177,5 +178,5 @@ fi
 mv "$flash/new" "$gui"
 "$gui/zapretui.sh" install || stop 'Could not register the new panel'
 changing=0
-echo "ZapretUI Classic 1.0.2 installed on $wan. Open VPN > Zapret 1 and refresh."
+echo "ZapretUI Classic 1.1.0 installed on $wan. Open VPN > Zapret 1 and refresh."
 if [ "$active" = 0 ];then echo 'Service stopped. Check Included, then press Start.';fi

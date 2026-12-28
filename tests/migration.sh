@@ -7,9 +7,10 @@ trap 'rm -rf -- "$stage"' EXIT
 mkdir "$stage"/{bin,sbin,dev,etc}
 cp "$1" "$stage/bin/busybox"
 chmod +x "$stage/bin/busybox"
+cp tests/geosite.sh "$stage/geosite.sh"
 cp "$2" "$stage/old.tgz"
 cp "$3" "$stage/classic.tgz"
-cp dist/zapretui-1.0.2.tar.gz "$stage/package.tgz"
+cp dist/zapretui-1.1.0.tar.gz "$stage/package.tgz"
 cd "$stage"
 : > dev/null
 cat > check.sh <<'TEST'
@@ -143,6 +144,7 @@ grep -q '"mode":"auto"' /www/user/zapretui/state.json
 for f in auto user exclude;do cmp "$d/lists/$f.list" /old-expected/$f.list;done
 test ! -f "$r/classic.pid"
 echo 'Migration, rollback, state, menu, re-install, Classic upgrade and marks passed'
+. /geosite.sh
 TEST
 sed -i '/^touch "\$d\/nfqws2"/a cp -R "$d/lists" /old-expected' check.sh
 timeout 60 unshare -rnpf -R "$stage" /bin/busybox sh /check.sh

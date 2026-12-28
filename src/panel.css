@@ -117,6 +117,9 @@
 #zui #addForm label{font-weight:600;color:#fff}
 #zui #host{display:block;box-sizing:border-box;width:100%;height:138px;min-height:88px;margin:9px 0 11px;padding:10px 12px;resize:vertical;overflow:auto;background:#182934;border:1px solid #546973;border-radius:4px;color:#f1f8fb;box-shadow:none;font:13px/1.5 Consolas,monospace;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
 #zui #host::placeholder{color:#8da5b3}
+#zui #geoResult{border-left:3px solid var(--accent,#66d9ff);background:#192a34;padding:12px 14px;margin:0 0 12px;overflow-wrap:anywhere}
+#zui #geoCounts{color:var(--muted);font-size:13px;margin:5px 0}
+#zui #geoNames{max-height:175px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#ddf6ff;font:13px/1.5 Consolas,monospace;text-align:left}
 #zui .domainActions{flex-wrap:wrap}
 #zui .domainActions>div{flex:1 1 190px;min-width:0}
 #zui #hostReport{color:var(--muted);font-size:13px;overflow-wrap:anywhere}

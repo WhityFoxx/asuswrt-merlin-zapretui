@@ -23,14 +23,16 @@ const labels={start:'Start service',stop:'Stop service',restart:'Restart service
 const descriptions={list:'Process only domains on the included list. Exclusions take priority.',all:'Process matching traffic for every domain except exclusions.',auto:'Use your included domains and let the engine learn additional blocked hosts.',custom:'Custom filter detected. Mode editing is disabled to preserve your settings.'};
 const errors={missing:'No supported service detected. Mount Entware or install a supported Zapret engine first.',disabled:'Enable NFQWS_ENABLE=1 in the classic Zapret configuration first.',invalid:'Invalid request or unsupported domain.',duplicate:'Domain already listed.',conflict:'Remove this domain from the other list first.',large:'This list is too large to edit here.',changed:'Configuration changed. Refresh and retry.',readonly:'The list or configuration is missing, linked or read-only.',custom:'This custom configuration cannot be edited here.',write:'Could not save. Check free space and permissions.',rollback:'Restart failed. Restored the previous configuration and service.',recovery:'Automatic recovery failed. Check the service and its .zui-backup file over SSH.',service:'Service action failed. Check /tmp/zapretui/service.log on the router.'};
 const codes={read:'q',start:'s',stop:'t',restart:'r',mode:'m',add:'a',omit:'b',del:'d',undo:'e'};
-Object.assign(codes,{include:'i',exclude:'x',chunk:'c'});
-Object.assign(labels,{include:'Include domains',exclude:'Exclude domains'});
+Object.assign(codes,{include:'i',exclude:'x',chunk:'c',geopreview:'g',geoapply:'u',longdel:'l'});
+Object.assign(labels,{include:'Include domains',exclude:'Exclude domains',geoapply:'Import GeoSite',longdel:'Remove domain'});
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 let state,busy=false,list='include',page=0,dirty=false,previous=null,samples=[],offline=false,editing=false;
 // TRANSPORT
 // STRATEGIES
 errors.empty='Include at least one domain before starting in hostlist mode.';
 errors.lastdomain='Stop the service before removing the last included domain.';
+errors.unknownsite='Unknown GeoSite list. Check the tag, for example geosite:google.';
+errors.catalog='The bundled GeoSite catalog is missing or incomplete.';
 function renderResources(s){
  const r=s.resources;
  $('memoryCard').hidden=!r;
@@ -56,6 +58,7 @@ function tab(name){
 function confirmChange(op,arg){
  notify('');
  text('question',Array.isArray(arg)?'Add '+arg.length+' domains to '+(op==='include'?'Included':'Excluded')+'?':labels[op]+(arg?' · '+arg:'')+'?');
+ if(op==='geoapply')text('question','Add '+arg.names.length+' new domains to '+(list==='include'?'Included':'Excluded')+'?');
  if(op==='strategy') text('question',arg.endsWith('Xbase')?'Restore the original packet strategy?':'Apply '+strategyName(arg.split('X')[1])+'?');
  text('reason',op==='stop'?'Filtering will stop until the service starts again.':op==='start'?'Start the installed service using its saved configuration.':state.pid?'This will restart Zapret and may briefly interrupt connections.':'Changes take effect when the service next starts.');
  if(op==='strategy'&&/^f\d\dd$/.test(arg.split('X')[1]))$('reason').append(' Extra Discord ports will be queued. Voice and STUN traffic on those ports cannot use domain lists.');
@@ -72,7 +75,7 @@ function controls(){
  }
  for(const btn of all('#list button'))btn.disabled=disabled;
  for(const btn of all('[data-list],#host,#importHosts,#clearHosts,#keepHosts'))btn.disabled=editing||readingFile;
- if(readingFile)$('add').disabled=true;
+ if(readingFile||geoDraft&&!geoDraft.names.length)$('add').disabled=true;
  $('refresh').disabled=busy;
  strategyControls(disabled);
 }
@@ -91,15 +94,17 @@ async function request(op='read',arg=''){
   offline=false;
   if(editing){
    const code=fresh.result;
+   if(op==='geoapply')resetGeo();
    if(code==='ok'){
     notify(labels[op]+' · Done');
     if(op==='mode')dirty=false;
     if(op==='strategy')draftKey='';
-    if(['add','omit','include','exclude'].includes(op)){
+    if(['add','omit','include','exclude','geoapply'].includes(op)){
+      if(op==='geoapply')notify('Added '+arg.names.length+' domains to '+(list==='include'?'Included':'Excluded')+'.');
       $('host').value='';$('search').value='';page=0;drafts[list]='';$('list')._sig=null;
       if(Array.isArray(arg))notify('Added '+arg.length+' domains to '+(op==='include'?'Included':'Excluded')+'.');
     }
-   }else notify(errors[code]||'Router rejected the change.',true);
+   }else{if(op==='geoapply')reviewHosts();notify(errors[code]||'Router rejected the change.',true)}
   }
   state=fresh;render();
  }catch(err){
@@ -175,7 +180,7 @@ function render(){
  text('time','Updated '+time(s.stamp));
  graph();
  const signature=JSON.stringify([s.include,s.exclude]);
- if($('list')._sig!==signature){$('list')._sig=signature;renderList()}
+ if($('list')._sig!==signature){resetGeo();$('list')._sig=signature;renderList()}
  $('details').replaceChildren();
  for(const [name,value] of Object.entries({'Service':missing?'Not installed':'Zapret 1 · bundled runtime','Interface':s.wan,'TCP ports':s.tcp,'UDP ports':s.udp,'Filter mode':s.mode,'Queue':s.packets===''?'Unavailable':'Connected'})){
   $('details').append(element('dt',name),element('dd',value||'—'));
@@ -188,40 +193,66 @@ function render(){
  if(!s.history.length)$('events').append(element('p','No changes recorded.'));
 }
 function valid(value){
- return value.length<=63&&value.includes('.')&&value.split('.').every(x=>/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(x));
+ const h=value.replace(/^\^/,'');
+ return h.length<=253&&h.includes('.')&&!/^[0-9.]+$/.test(h)&&h.split('.').every(x=>x.length<=63&&/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(x));
 }
 const drafts={include:'',exclude:''};
-let readingFile=false;
+let readingFile=false,geoDraft=null;
+function resetGeo(){
+ geoDraft=null;$('geoResult').hidden=true;$('geoDetails').open=false;text('geoNames','');
+}
 function reviewHosts(){
  const other=new Set(state[list==='include'?'exclude':'include']);
- const seen=new Set(state[list]),names=[],problems=[];
+ const seen=new Set(state[list]),names=[],problems=[],tags=new Set();
  let duplicates=0;
  const input=$('host').value;
  for(const [i,line] of input.split(/\r\n?|\n/).entries()){
-   // Accept copied Markdown escapes and Windows line endings.
    const host=line.trim().toLowerCase().replace(/\\\./g,'.').replace(/\\$/,'');
    if(!host||host.startsWith('#')||/^\x60{1,3}$/.test(host))continue;
-   if(!valid(host))problems.push('Line '+(i+1)+' needs a plain domain (max 63 characters).');
+   if(/^geosite:[a-z0-9][a-z0-9_!-]{0,62}$/.test(host))tags.add(host);
+   else if(!valid(host))problems.push('Line '+(i+1)+' needs a plain domain, ^exact.name or geosite:tag.');
    else if(other.has(host))problems.push('Line '+(i+1)+' is in the other list.');
    else if(seen.has(host))duplicates++;
    else{names.push(host);seen.add(host)}
  }
- const limit=names.length>256?'Add up to 256 new domains at once.':seen.size>5000?'The list would exceed 5,000 domains.':'';
- const status=names.length+' new'+(duplicates?' · '+duplicates+' duplicate'+(duplicates===1?'':'s')+' skipped':'');
- text('hostReport',!input.trim()?'Paste one domain per line or import a text file.':limit||status+(problems.length?' · '+problems.length+' to review. '+problems[0]:''));
+ const lines=[...tags,...names];
+ const limit=lines.length>256?'Add up to 256 new domains at once.':seen.size>5000?'The list would exceed 5,000 domains.':
+   lines.join('\n').length>16384?'Use at most 16 KiB of input per batch.':'';
+ const status=(tags.size?tags.size+' GeoSite '+(tags.size===1?'list':'lists')+(names.length?' + '+names.length+' domains':''):names.length+' new')+
+  (duplicates?' · '+duplicates+' duplicate'+(duplicates===1?'':'s')+' skipped':'');
+ text('hostReport',!input.trim()?'One per line. Try geosite:google or example.com.':limit||status+(problems.length?' · '+problems.length+' to review. '+problems[0]:''));
  $('hostReport').classList.toggle('warn',!!limit||!!problems.length);
  $('clearHosts').hidden=!input;
- $('keepHosts').hidden=!names.length||!problems.length;
- text('add',names.length?'Add '+names.length+' domain'+(names.length===1?'':'s'):'Add domains');
- return {names,problem:limit||problems[0]};
+ $('keepHosts').hidden=!lines.length||!problems.length;
+ const n=geoDraft?geoDraft.names.length:names.length;
+ text('add',tags.size&&!geoDraft?'Preview import':geoDraft&&!n?'Nothing to add':n?'Add '+n+' domain'+(n===1?'':'s'):'Add domains');
+ return {names,lines,tags,problem:limit||problems[0]};
+}
+async function previewGeo(lines){
+ if(busy||offline)return;
+ editing=busy=true;controls();notify('Resolving GeoSite lists…');
+ try{
+   const info=await send('geopreview',{dest:list,lines});
+   if(info.result!=='ok')return notify(errors[info.result]||'Unable to read GeoSite lists.',true);
+   if(!Array.isArray(info.names)||!info.names.every(valid))throw Error('Invalid GeoSite preview');
+   geoDraft=info;
+   text('geoTitle',info.names.length+' new domains for '+(list==='include'?'Included':'Excluded'));
+   text('geoCounts',info.duplicates+' duplicates · '+info.conflicts+' in other list · '+info.skip+' unsupported rules skipped');
+   text('geoNames',info.names.join('\n'));
+   $('geoDetails').hidden=!info.names.length;
+   $('geoResult').hidden=false;reviewHosts();notify('');
+ }catch{notify('GeoSite preview failed. Check the router connection and retry.',true)}
+ finally{editing=busy=false;controls()}
 }
 function setHosts(value){
+ resetGeo();
  if($('host').value!==value)$('host').value=value;
- drafts[list]=value;reviewHosts();if(!offline)notify('');
+ drafts[list]=value;reviewHosts();controls();if(!offline)notify('');
 }
+
 $('host').oninput=()=>setHosts($('host').value);
 $('clearHosts').onclick=()=>setHosts('');
-$('keepHosts').onclick=()=>setHosts(reviewHosts().names.join('\n'));
+$('keepHosts').onclick=()=>setHosts(reviewHosts().lines.join('\n'));
 $('importHosts').onclick=()=>$('hostsFile').click();
 $('hostsFile').onchange=async()=>{
  const file=$('hostsFile').files[0];$('hostsFile').value='';
@@ -237,7 +268,7 @@ $('hostsFile').onchange=async()=>{
 };
 function choose(key){
  if(editing||readingFile)return;
- list=key;page=0;$('search').value='';$('host').value=drafts[list];tab('domains');renderList();
+ resetGeo();list=key;page=0;$('search').value='';$('host').value=drafts[list];tab('domains');renderList();
 }
 all('[data-tab]').forEach(el=>el.onclick=()=>tab(el.dataset.tab));
 all('[data-list]').forEach(el=>el.onclick=()=>choose(el.dataset.list));
@@ -253,10 +284,11 @@ $('search').oninput=()=>{page=0;renderList()};
 $('addForm').onsubmit=e=>{
  e.preventDefault();
  if(readingFile||editing)return;
- const {names,problem}=reviewHosts();
+ const {names,lines,tags,problem}=reviewHosts();
  if(problem)return notify(problem,true);
+ if(tags.size)return geoDraft?request('geoapply',geoDraft):previewGeo(lines);
  if(!names.length)return notify('No new domains to add.',true);
- if(names.length===1)request(list==='include'?'add':'omit',names[0]);
+ if(names.length===1&&names[0].length<=63)request(list==='include'?'add':'omit',names[0]);
  else request(list,names);
 };
 $('export').onclick=()=>{

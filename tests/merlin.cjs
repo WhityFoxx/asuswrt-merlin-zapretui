@@ -2,7 +2,7 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
-const html=execFileSync('tar',['-xOf','dist/zapretui-1.0.2.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
+const html=execFileSync('tar',['-xOf','dist/zapretui-1.1.0.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
 assert(!html.includes('const preview=true'));
 (async()=>{
  const browser=await chromium.launch();
@@ -26,7 +26,7 @@ assert(!html.includes('const preview=true'));
   if(u.pathname==='/applyapp.cgi'){
     const body=JSON.parse(decodeURIComponent(r.request().postData()));
     const token=body.rc_service;
-    assert.equal(body.action_mode,'apply');assert.match(token,/^restart_zui[0-9a-f]{8}[qmapcix]/);
+    assert.equal(body.action_mode,'apply');assert.match(token,/^restart_zui[0-9a-f]{8}[qmapcixgu]/);
     assert(token.length<=105);
     if(token[19]==='c'){
       const seq=Number(token.slice(29,33));
@@ -36,6 +36,17 @@ assert(!html.includes('const preview=true'));
       body64+=token.slice(33);
       partAck={id:token.slice(11,19),result:'ok'};
       return r.fulfill({json:{}});
+    }
+    if(token[19]==='g'){
+      assert.equal(token.slice(20,29),job);
+      assert.equal(+token.slice(29),body64.length);
+      assert.equal(Buffer.from(body64,'base64url').toString(),'geosite:google');
+      partAck={id:token.slice(11,19),result:'ok',job,names:['google.com','^accounts.google.com'],skip:1,duplicates:2,conflicts:1};
+      return r.fulfill({json:{}});
+    }
+    if(token[19]==='u'){
+      assert.equal(token.slice(20),job);
+      state[job[0]==='i'?'include':'exclude'].push(...partAck.names);
     }
     if(['i','x'].includes(token[19])){
       assert.equal(token[19]+token.slice(20,28),job);
@@ -93,6 +104,13 @@ assert(!html.includes('const preview=true'));
  await page.click('#add');await page.click('#yes');
  await page.waitForSelector('[aria-label="Remove second.example"]');
  assert.deepEqual(state.exclude,['first.example','second.example']);assert.deepEqual(errors,[]);
+ await page.fill('#host','Geosite:GOOGLE');await page.click('#add');
+ await page.waitForSelector('#geoResult');
+ assert.deepEqual(state.exclude,['first.example','second.example']);
+ assert.match(await page.textContent('#geoCounts'),/2 duplicates.*1 in other/);
+ await page.click('#add');await page.click('#yes');
+ await page.waitForSelector('[aria-label="Remove ^accounts.google.com"]');
+ assert.deepEqual(state.exclude,['first.example','second.example','google.com','^accounts.google.com']);
  Object.assign(state,{engine:'classic',strategy:'base',flow:1});
  await page.click('#refresh');await page.waitForSelector('#refresh:enabled');
  await page.click('[data-tab=strategy]');await page.selectOption('#flowChoice','f14');
