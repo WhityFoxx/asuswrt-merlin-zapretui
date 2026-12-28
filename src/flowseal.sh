@@ -34,11 +34,14 @@ fs_target() {
   [ -n "$selected" ] || return 0
   add "--filter-tcp=$2 --hostlist-domains=$selected $exclude $3"
 }
-fs_profile() {
-  case "${ZUI_ALT%d}" in
+fs_load() {
+  case "$1" in
 # PROFILE_CASES
     *) return 1;;
   esac
+}
+fs_profile() {
+  fs_load "${ZUI_ALT%d}" || return 1
   if [ "$ZUI_ALT" != "${ZUI_ALT%d}" ]; then
     add "--filter-udp=19294-19344,50000-50100 $ipblock $voice"
     if [ -n "$media" ]; then

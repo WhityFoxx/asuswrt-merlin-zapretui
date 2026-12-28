@@ -12,6 +12,7 @@ RUN=/tmp/zapretui
 PRIVATE=/opt/share/zapretui
 INIT=$PRIVATE/launcher.sh
 CONF=$PRIVATE/nfqws.conf
+GAME=$PRIVATE/game.conf
 INCLUDE=$PRIVATE/lists/user.list
 EXCLUDE=$PRIVATE/lists/exclude.list
 IPIN=$PRIVATE/lists/ipinclude.list
@@ -162,6 +163,13 @@ EOF
     profile=unavailable
     if [ "$ENGINE" != missing ]; then profile=$(strategy read '' "$CONF") || profile=unavailable;fi
     printf '"strategy":"%s","flow":%s,' "$profile" "$FLOW"
+    game=;effective=
+    if [ "$MANAGED" = 1 ] && [ -f "$GAME" ] && [ ! -L "$GAME" ];then
+      game=$(awk -f "$PRIVATE/game.awk" "$GAME") || game=
+      ips=0;has_ips && ips=1
+      effective=$(awk -v effective=1 -v profile="$profile" -v ips="$ips" -f "$PRIVATE/game.awk" "$GAME") || effective=
+    fi
+    printf '"game":"%s","gameEffective":"%s",' "$game" "$effective"
     printf '"resources":';resources
     publish_list include "$INCLUDE"
     publish_list exclude "$EXCLUDE"
@@ -223,7 +231,7 @@ contains_host() {
 # One bounded RAM buffer. Chunks fit the existing 94-character event limit.
 # Only a matching job, destination and exact byte offset may append or commit.
 receive_part() {
-  printf '%s\n' "$ARG" | grep -Eq '^[ixjy][0-9a-f]{8}[0-9]{4}[A-Za-z0-9_-]{1,72}$' || { RESULT=invalid;return; }
+  printf '%s\n' "$ARG" | grep -Eq '^[ixjyh][0-9a-f]{8}[0-9]{4}[A-Za-z0-9_-]{1,72}$' || { RESULT=invalid;return; }
   job=$(printf '%s' "$ARG" | cut -c1-9)
   # BusyBox awk may treat zero-padded strings such as 0010 as octal.
   offset=$(printf '%s' "$ARG" | awk '{n=substr($0,10,4);sub(/^0+/,"",n);print (n+0)*72}')
@@ -447,6 +455,18 @@ editlist() {
      ! has_ips && ! grep -Eq '^\^?[A-Za-z0-9.-]+$' "$work/new"; then RESULT=lastdomain;return;fi
   commit
 }
+setgame() {
+  dest=h
+  decode_batch || return
+  [ "${#hosts}" -le 381 ] && [ "$(printf '%s' "$hosts" | wc -l)" -eq 1 ] || { RESULT=invalid;return; }
+  prepare "$GAME" || return
+  current=$(awk -f "$PRIVATE/game.awk" "$work/old") || { RESULT=invalid;return; }
+  [ "$(printf '%s\n' "$hosts" | sed -n 1p)" = "$current" ] || { RESULT=changed;return; }
+  printf '%s\n' "$hosts" | sed -n 2p | awk -f "$PRIVATE/game.awk" > "$work/new" || { RESULT=invalid;return; }
+  [ -s "$work/new" ] || { RESULT=write;return; }
+  [ "$(cat "$work/new")" != "$current" ] || return 0
+  commit
+}
 dispatch() {
   [ "$ENGINE" != missing ] || { RESULT=missing;return; }
   was=no; running && was=yes
@@ -462,6 +482,7 @@ dispatch() {
     start|restart|stop)
       service "$OP" || RESULT=service;;
     mode) setmode;;
+    game) setgame;;
     strategy) setstrategy;;
     include|exclude|ipinclude|ipexclude) add_many;;
     remove) remove_many;;
@@ -504,7 +525,7 @@ handle() {
     q) OP=read;; s) OP=start;; t) OP=stop;; r) OP=restart;; m) OP=mode;; p) OP=strategy;;
     a) OP=add;; d) OP=del;; b) OP=omit;; e) OP=undo;;
     g) OP=geopreview;; u) OP=geoapply;; l) OP=longdel;; k) OP=remove;; v) OP=xraysets;;
-    j) OP=ipinclude;; y) OP=ipexclude;;
+    j) OP=ipinclude;; y) OP=ipexclude;; h) OP=game;;
     c) OP=chunk;; i) OP=include;; x) OP=exclude;; *) exit 1;;
   esac
   [ -d "$DATA" ] || exit 1

@@ -6,6 +6,7 @@ const sample={result:'ok',model:'RT-AX58U',engine:'classic',pid:'1842',mode:'lis
 samples=[22,38,33,45,46,74,63,40,44,37,35,40,65,58,98,93,110,61,57,51,60,46,48,42,61,77,73,81,69,55,64].map((rate,i)=>[now-150+i*5,rate]);
 sample.ipinclude=[];sample.ipexclude=[];
 sample.strategy='base';
+sample.game='off:ipset:1024-65535:1024-65535';
 sample.flow=1;
 sample.resources={total:499712,available:159744,swap:2097152,swapUsed:5120,zapret:6656,xray:42000,optFree:56421376,jffsFree:56320,footprint:520,managed:1};
 const geoGroups=/* GEO_PREVIEW */{};
@@ -45,6 +46,7 @@ async function send(op,arg){
  if(op!=='read')await sleep(180);
  const t=Math.floor(Date.now()/1000);
  if(op==='mode')sample.mode=arg;
+ if(op==='game')sample.game=arg.after;
  if(op==='strategy'){
   sample.strategy=arg.split('X')[1];
   const voice=isFlow(sample.strategy)&&sample.strategy.endsWith('d');

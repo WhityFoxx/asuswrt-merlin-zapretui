@@ -2,7 +2,7 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
-const html=execFileSync('tar',['-xOf','dist/zapretui-1.4.0.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
+const html=execFileSync('tar',['-xOf','dist/zapretui-1.5.0.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
 assert(!html.includes('const preview=true'));
 (async()=>{
  const browser=await chromium.launch();
@@ -12,7 +12,7 @@ assert(!html.includes('const preview=true'));
  const errors=[],calls=[];
  let failRead=true,partAck,job,body64='';
  page.on('pageerror',err=>errors.push(err));
- const state={id:'initial',last:'none',stamp:1,model:'RT-AX58U',result:'ok',engine:'classic',pid:'222',mode:'list',queue:'200',packets:'1002',backlog:'0',drops:'0',include:[],exclude:[],history:[]};
+ const state={game:'off:ipset:1024-65535:1024-65535',id:'initial',last:'none',stamp:1,model:'RT-AX58U',result:'ok',engine:'classic',pid:'222',mode:'list',queue:'200',packets:'1002',backlog:'0',drops:'0',include:[],exclude:[],history:[]};
  state.strategy='base';state.includeRevision='a'.repeat(64);state.excludeRevision='b'.repeat(64);
  state.ipinclude=[];state.ipexclude=[];state.ipincludeRevision='c'.repeat(64);state.ipexcludeRevision='d'.repeat(64);
  const keys={i:'include',x:'exclude',j:'ipinclude',y:'ipexclude'};
@@ -28,7 +28,7 @@ assert(!html.includes('const preview=true'));
   if(u.pathname==='/applyapp.cgi'){
     const body=JSON.parse(decodeURIComponent(r.request().postData()));
     const token=body.rc_service;
-    assert.equal(body.action_mode,'apply');assert.match(token,/^restart_zui[0-9a-f]{8}[qmapcixgukjyv]/);
+    assert.equal(body.action_mode,'apply');assert.match(token,/^restart_zui[0-9a-f]{8}[qmapcixgukjyvh]/);
     assert(token.length<=105);
     if(token[19]==='v'){
       partAck={id:token.slice(11,19),result:'ok',sets:['ipset:test','ipset:XRAYUI_PROXY4']};
@@ -65,6 +65,12 @@ assert(!html.includes('const preview=true'));
     if(token[19]==='u'){
       assert.equal(token.slice(20),job);
       state[keys[job[0]]].push(...partAck.names);
+    }
+    if(token[19]==='h'){
+      assert.equal(token[19]+token.slice(20,28),job);
+      assert.equal(+token.slice(28),body64.length);
+      const [old,after]=Buffer.from(body64,'base64url').toString().split('\n');
+      assert.equal(state.game,old);state.game=after;
     }
     if(keys[token[19]]){
       assert.equal(token[19]+token.slice(20,28),job);
@@ -175,6 +181,11 @@ assert(!html.includes('const preview=true'));
  await page.check('#flowDiscord');await page.click('#applyStrategy');
  assert.match(await page.textContent('#reason'),/STUN/);
  await page.click('#yes');await page.waitForFunction(()=>document.querySelector('#activeStrategy').textContent==='General + Discord');
+ assert.equal(state.strategy,'f14d');
+ await page.click('[data-game=udp]');await page.fill('#gameUDP','27010-27100, 30740');
+ await page.click('#gameApply');await page.click('#yes');
+ await page.waitForFunction(()=>document.querySelector('#activeGame').textContent==='UDP');
+ assert.equal(state.game,'udp:ipset:1024-65535:27010-27100,30740');
  assert.equal(state.strategy,'f14d');
  await page.click('#restore');await page.click('#yes');
  await page.waitForFunction(()=>document.querySelector('#activeStrategy').textContent==='Original configuration');

@@ -31,7 +31,9 @@
       "youtube": "--ip-id=zero --dpi-desync=fake,fakedsplit --dpi-desync-repeats=6 --dpi-desync-fooling=ts --dpi-desync-fakedsplit-pattern=0x00 --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "media": "--dpi-desync=fake,fakedsplit --dpi-desync-repeats=6 --dpi-desync-fooling=ts --dpi-desync-fakedsplit-pattern=0x00 --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake,fakedsplit --dpi-desync-repeats=6 --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n4 --dpi-desync-fooling=ts --dpi-desync-fakedsplit-pattern=0x00 --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/stun.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/stun.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=12 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n3"
     },
     "f02": {
       "name": "ALT2",
@@ -39,7 +41,9 @@
       "youtube": "--ip-id=zero --dpi-desync=multisplit --dpi-desync-split-seqovl=652 --dpi-desync-split-pos=2 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "media": "--dpi-desync=multisplit --dpi-desync-split-seqovl=652 --dpi-desync-split-pos=2 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=multisplit --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n3 --dpi-desync-split-seqovl=652 --dpi-desync-split-pos=2 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=12 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n2"
     },
     "f03": {
       "name": "ALT3",
@@ -47,7 +51,9 @@
       "youtube": "--ip-id=zero --dpi-desync=fake,hostfakesplit --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com --dpi-desync-hostfakesplit-mod=host=www.google.com,altorder=1 --dpi-desync-fooling=ts",
       "media": "--dpi-desync=fake,hostfakesplit --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com --dpi-desync-hostfakesplit-mod=host=www.google.com,altorder=1 --dpi-desync-fooling=ts",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake,hostfakesplit --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n4 --dpi-desync-fake-tls-mod=rnd,dupsid,sni=ya.ru --dpi-desync-hostfakesplit-mod=host=ya.ru,altorder=1 --dpi-desync-fooling=ts --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=10 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n4"
     },
     "f04": {
       "name": "ALT4",
@@ -55,7 +61,9 @@
       "youtube": "--ip-id=zero --dpi-desync=fake,multisplit --dpi-desync-repeats=6 --dpi-desync-fooling=badseq --dpi-desync-badseq-increment=1000 --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "media": "--dpi-desync=fake,multisplit --dpi-desync-repeats=6 --dpi-desync-fooling=badseq --dpi-desync-badseq-increment=1000 --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake,multisplit --dpi-desync-repeats=6 --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n3 --dpi-desync-fooling=badseq --dpi-desync-badseq-increment=1000 --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/stun.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/stun.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=10 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n2"
     },
     "f05": {
       "name": "ALT5",
@@ -63,7 +71,9 @@
       "youtube": "",
       "media": "",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=syndata,multidisorder --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n4",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=14 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n3"
     },
     "f06": {
       "name": "ALT6",
@@ -71,7 +81,9 @@
       "youtube": "--ip-id=zero --dpi-desync=multisplit --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "media": "--dpi-desync=multisplit --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=multisplit --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n3 --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=12 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n2"
     },
     "f07": {
       "name": "ALT7",
@@ -79,7 +91,9 @@
       "youtube": "--ip-id=zero --dpi-desync=multisplit --dpi-desync-split-pos=2,sniext+1 --dpi-desync-split-seqovl=679 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "media": "--dpi-desync=multisplit --dpi-desync-split-pos=2,sniext+1 --dpi-desync-split-seqovl=679 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=syndata --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n4",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=12 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n2"
     },
     "f08": {
       "name": "ALT8",
@@ -87,7 +101,9 @@
       "youtube": "--ip-id=zero --dpi-desync=fake --dpi-desync-fake-tls-mod=none --dpi-desync-repeats=6 --dpi-desync-fooling=badseq --dpi-desync-badseq-increment=2",
       "media": "--dpi-desync=fake --dpi-desync-fake-tls-mod=none --dpi-desync-repeats=6 --dpi-desync-fooling=badseq --dpi-desync-badseq-increment=2",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n3 --dpi-desync-fake-tls-mod=none --dpi-desync-repeats=6 --dpi-desync-fooling=badseq --dpi-desync-badseq-increment=2 --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=12 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n2"
     },
     "f09": {
       "name": "ALT9",
@@ -95,7 +111,9 @@
       "youtube": "--ip-id=zero --dpi-desync=hostfakesplit --dpi-desync-repeats=4 --dpi-desync-fooling=ts --dpi-desync-hostfakesplit-mod=host=www.google.com",
       "media": "--dpi-desync=hostfakesplit --dpi-desync-repeats=4 --dpi-desync-fooling=ts --dpi-desync-hostfakesplit-mod=host=www.google.com",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=hostfakesplit --dpi-desync-repeats=4 --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n3 --dpi-desync-fooling=ts --dpi-desync-hostfakesplit-mod=host=ozon.ru",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=12 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n2"
     },
     "f10": {
       "name": "ALT10",
@@ -103,7 +121,9 @@
       "youtube": "--ip-id=zero --dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fooling=ts --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "media": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fooling=ts --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-tls-mod=none",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n3 --dpi-desync-fooling=ts --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/stun.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_4pda_to.bin --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/stun.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/tls_clienthello_4pda_to.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=12 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n2"
     },
     "f11": {
       "name": "ALT11",
@@ -111,7 +131,9 @@
       "youtube": "--ip-id=zero --dpi-desync=fake,multisplit --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-fooling=ts --dpi-desync-repeats=8 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "media": "--dpi-desync=fake,multisplit --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-fooling=ts --dpi-desync-repeats=8 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake,multisplit --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n4 --dpi-desync-split-seqovl=664 --dpi-desync-split-pos=1 --dpi-desync-fooling=ts --dpi-desync-repeats=8 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/stun2.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/stun2.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=10 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n4"
     },
     "f12": {
       "name": "ALT12",
@@ -119,7 +141,9 @@
       "youtube": "--ip-id=zero --dpi-desync=hostfakesplit --dpi-desync-fooling=ts --dpi-desync-hostfakesplit-mod=host=www.google.com",
       "media": "--dpi-desync=fake,multisplit --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-fooling=ts --dpi-desync-repeats=8 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/stun.bin --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=3",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake,multisplit --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n4 --dpi-desync-split-seqovl=664 --dpi-desync-split-pos=1 --dpi-desync-fooling=ts --dpi-desync-repeats=8 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/stun.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/stun.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=10 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n4"
     },
     "f13": {
       "name": "ALT13",
@@ -127,7 +151,9 @@
       "youtube": "--dpi-desync=hostfakesplit --dpi-desync-fooling=ts --dpi-desync-hostfakesplit-mod=host=www.google.com",
       "media": "--dpi-desync=fake,multisplit --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-fooling=ts --dpi-desync-repeats=7 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=5",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake,hostfakesplit --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n4 --dpi-desync-fooling=ts --dpi-desync-hostfakesplit-mod=host=mail.ru,altorder=1 --dpi-desync-repeats=5 --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_sochi_park.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/stun2.bin --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_sochi_park.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/tls_clienthello_sochi_park.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/stun2.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=10 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n4"
     },
     "f14": {
       "name": "General",
@@ -135,7 +161,9 @@
       "youtube": "--ip-id=zero --dpi-desync=multisplit --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "media": "--dpi-desync=multisplit --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=multisplit --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n3 --dpi-desync-split-seqovl=568 --dpi-desync-split-pos=1 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_4pda_to.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=12 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n2"
     },
     "f15": {
       "name": "FAKE TLS AUTO ALT",
@@ -143,7 +171,9 @@
       "youtube": "--ip-id=zero --dpi-desync=fake,fakedsplit --dpi-desync-split-pos=1 --dpi-desync-fooling=badseq --dpi-desync-badseq-increment=2 --dpi-desync-repeats=8 --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com",
       "media": "--dpi-desync=fake,fakedsplit --dpi-desync-split-pos=1 --dpi-desync-fooling=badseq --dpi-desync-badseq-increment=2 --dpi-desync-repeats=8 --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake,fakedsplit --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n3 --dpi-desync-split-pos=1 --dpi-desync-fooling=badseq --dpi-desync-badseq-increment=2 --dpi-desync-repeats=8 --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=10 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n2"
     },
     "f16": {
       "name": "FAKE TLS AUTO ALT2",
@@ -151,7 +181,9 @@
       "youtube": "--ip-id=zero --dpi-desync=fake,multisplit --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-fooling=badseq --dpi-desync-badseq-increment=10000000 --dpi-desync-repeats=8 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com",
       "media": "--dpi-desync=fake,multisplit --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-fooling=badseq --dpi-desync-badseq-increment=10000000 --dpi-desync-repeats=8 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake,multisplit --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n3 --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-fooling=badseq --dpi-desync-badseq-increment=10000000 --dpi-desync-repeats=8 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=10 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n2"
     },
     "f17": {
       "name": "FAKE TLS AUTO ALT3",
@@ -159,7 +191,9 @@
       "youtube": "--ip-id=zero --dpi-desync=fake,multisplit --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-fooling=ts --dpi-desync-repeats=8 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com",
       "media": "--dpi-desync=fake,multisplit --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-fooling=ts --dpi-desync-repeats=8 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake,multisplit --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n4 --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-fooling=ts --dpi-desync-repeats=8 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=10 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n3"
     },
     "f18": {
       "name": "FAKE TLS AUTO",
@@ -167,7 +201,9 @@
       "youtube": "--ip-id=zero --dpi-desync=fake,multidisorder --dpi-desync-split-pos=1,midsld --dpi-desync-repeats=11 --dpi-desync-fooling=badseq --dpi-desync-fake-tls=0x00000000 --dpi-desync-fake-tls=! --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com",
       "media": "--dpi-desync=fake,multidisorder --dpi-desync-split-pos=1,midsld --dpi-desync-repeats=11 --dpi-desync-fooling=badseq --dpi-desync-fake-tls=0x00000000 --dpi-desync-fake-tls=! --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake,multidisorder --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n4 --dpi-desync-split-pos=1,midsld --dpi-desync-repeats=11 --dpi-desync-fooling=badseq --dpi-desync-fake-tls=0x00000000 --dpi-desync-fake-tls=! --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-unknown=0x00000000 --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=10 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n2"
     },
     "f19": {
       "name": "SIMPLE FAKE ALT",
@@ -175,7 +211,9 @@
       "youtube": "--ip-id=zero --dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fooling=badseq --dpi-desync-badseq-increment=2 --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "media": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fooling=badseq --dpi-desync-badseq-increment=2 --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n3 --dpi-desync-fooling=badseq --dpi-desync-badseq-increment=2 --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/stun2.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/stun2.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=10 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n2"
     },
     "f20": {
       "name": "SIMPLE FAKE ALT2",
@@ -183,7 +221,9 @@
       "youtube": "--ip-id=zero --dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fooling=ts --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "media": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fooling=ts --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n5 --dpi-desync-fooling=ts --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/stun2.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/stun2.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=12 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n3"
     },
     "f21": {
       "name": "SIMPLE FAKE",
@@ -191,7 +231,9 @@
       "youtube": "--ip-id=zero --dpi-desync=hostfakesplit --dpi-desync-fooling=ts --dpi-desync-hostfakesplit-mod=host=www.google.com",
       "media": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fooling=ts --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "voice": "--filter-l7=discord,stun --dpi-desync=fake --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=6",
-      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n4 --dpi-desync-fooling=ts --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/stun2.bin --dpi-desync-fake-unknown=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=12 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n3"
     },
     "f22": {
       "name": "EXP",
@@ -199,7 +241,9 @@
       "youtube": "--ip-id=zero --dpi-desync=hostfakesplit --dpi-desync-fooling=ts --dpi-desync-hostfakesplit-mod=host=www.google.com",
       "media": "--dpi-desync=fake,multisplit --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-fooling=ts --dpi-desync-repeats=8 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_google_com.bin",
       "voice": "--filter-l7=discord,stun,unknown --dpi-desync=fake --dpi-desync-any-protocol=1 --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin --dpi-desync-fake-discord=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-stun=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_DISCORD_UDP.bin --dpi-desync-repeats=4 --dpi-desync-cutoff=n4",
-      "quic": "--filter-l7=quic --dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin"
+      "quic": "--filter-l7=quic --dpi-desync=fake --dpi-desync-repeats=11 --dpi-desync-fake-quic=@/opt/share/zapretui/blobs/quic_initial_www_google_com.bin",
+      "game_tcp": "--dpi-desync=fake,multisplit --dpi-desync-any-protocol=1 --dpi-desync-cutoff=n4 --dpi-desync-split-seqovl=664 --dpi-desync-split-pos=1 --dpi-desync-fooling=ts --dpi-desync-repeats=8 --dpi-desync-split-seqovl-pattern=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/stun2.bin --dpi-desync-fake-tls=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin --dpi-desync-fake-http=@/opt/share/zapretui/blobs/tls_clienthello_www_sferum_ru.bin",
+      "game_udp": "--dpi-desync=fake --dpi-desync-repeats=5 --dpi-desync-any-protocol=1 --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/quic_initial_4pda_to.bin --dpi-desync-fake-unknown-udp=@/opt/share/zapretui/blobs/ACTIVE_GAME_UDP.bin --dpi-desync-cutoff=n4"
     }
   }
 }

@@ -11,6 +11,7 @@ cp tests/geosite.sh "$stage/geosite.sh"
 cp tests/bulk.sh "$stage/bulk.sh"
 cp tests/ipset.sh "$stage/ipset.sh"
 cp tests/xrayip.sh "$stage/xrayip.sh"
+cp tests/game.sh "$stage/game.sh"
 if [ -n "${5:-}" ];then cp "$5" "$stage/real-geoip.dat";fi
 if [ -n "${4:-}" ];then
   cp "$4/v2dat-arm64" "$4/v2dat-armv7" "$4/qemu-arm-static" "$4/qemu-aarch64-static" "$stage/bin/"
@@ -18,7 +19,7 @@ if [ -n "${4:-}" ];then
 fi
 cp "$2" "$stage/old.tgz"
 cp "$3" "$stage/classic.tgz"
-cp dist/zapretui-1.4.0.tar.gz "$stage/package.tgz"
+cp dist/zapretui-1.5.0.tar.gz "$stage/package.tgz"
 cd "$stage"
 : > dev/null
 cat > check.sh <<'TEST'
@@ -121,7 +122,9 @@ grep -q '"include":\["youtube.com"\]' /www/user/zapretui/state.json
 test ! -e /id-calls
 rm /proc/self/status
 echo 0 >/id-output
+echo 'tcp:ipset:27015-27030:29999' >"$d/game.conf"
 sh install.sh
+grep -Fxq 'tcp:ipset:27015-27030:29999' "$d/game.conf"
 test -s /id-calls
 echo 'Effective UID checks passed, including unavailable and non-numeric id -u'
 rm -f "$r/classic.pid" /proc/333/exe
@@ -141,6 +144,7 @@ mkdir /classic
 tar -xzf /classic.tgz -C /classic
 cp /classic/zapretui/runtime/launcher.sh /classic/zapretui/runtime/version "$d/"
 cp /classic/zapretui/index.asp /classic/zapretui/zapretui.sh "$g/"
+rm -f "$d/game.conf" "$d/game.awk"
 "$g/zapretui.sh" event restart_zui12345673p1-s-1-s-1-0-0-0Xf22d
 grep -q 'ZUI_ALT=f22d' "$d/nfqws.conf"
 cp "$d/nfqws.conf" /expected-classic
@@ -153,6 +157,7 @@ grep -Fxq '198.51.100.1' "$d/lists/ipexclude.list"
 : >"$d/lists/ipexclude.list"
 cmp "$d/nfqws.conf" /expected-classic
 cmp "$d/launcher.sh" runtime/launcher.sh
+grep -Fxq 'off:ipset:1024-65535:1024-65535' "$d/game.conf"
 grep -q '"strategy":"f22d"' /www/user/zapretui/state.json
 grep -q '"mode":"auto"' /www/user/zapretui/state.json
 for f in auto user exclude;do cmp "$d/lists/$f.list" /old-expected/$f.list;done
@@ -162,6 +167,7 @@ echo 'Migration, rollback, state, menu, re-install, Classic upgrade and marks pa
 . /bulk.sh
 . /ipset.sh
 . /xrayip.sh
+. /game.sh
 TEST
 sed -i '/^touch "\$d\/nfqws2"/a cp -R "$d/lists" /old-expected' check.sh
 timeout 60 unshare -rnpf -R "$stage" /bin/busybox sh /check.sh

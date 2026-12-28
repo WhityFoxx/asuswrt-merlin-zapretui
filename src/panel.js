@@ -3,6 +3,7 @@
 const panel=document.getElementById('zui'), $=id=>panel.querySelector('#'+id), all=selector=>panel.querySelectorAll(selector);
 const text=(id,value)=>{$(id).textContent=value};
 const icons={
+ game:'M8 6h8c3 0 4 2 5 6l1 5c0 3-3 3-5 1l-2-2H9l-2 2c-2 2-5 2-5-1l1-5c1-4 2-6 5-6z M6 11h5 M8.5 8.5v5 M15 12h1 M17 10h1',
  net:'M9 3h6v5H9z M12 8v4 M5 16v-4h14v4 M2 16h6v5H2z M16 16h6v5h-6z',
  upload:'M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5',
  sync:'M20 5v6h-6 M4 19v-6h6 M20 11a8 8 0 0 0-14-4 M4 13a8 8 0 0 0 14 4',
@@ -40,6 +41,7 @@ let matches=[];
 let state,busy=false,list='include',page=0,dirty=false,previous=null,samples=[],offline=false,editing=false;
 // TRANSPORT
 // STRATEGIES
+// GAME_EDITOR
 errors.empty='Include a domain or IP before starting in hostlist mode.';
 errors.lastdomain='The active filters changed. Refresh before removing the last domain or IP.';
 errors.unknownsite='Unknown GeoSite list. Check the tag, for example geosite:google.';
@@ -75,6 +77,10 @@ function confirmChange(op,arg){
  if(op==='strategy') text('question',arg.endsWith('Xbase')?'Restore the original packet strategy?':'Apply '+strategyName(arg.split('X')[1])+'?');
  text('reason',op==='stop'?'Filtering will stop until the service starts again.':op==='start'?'Start the installed service using its saved configuration.':state.pid?'This will restart Zapret and may briefly interrupt connections.':'Changes take effect when the service next starts.');
  if(op==='strategy'&&/^f\d\dd$/.test(arg.split('X')[1]))$('reason').append(' Extra Discord ports will be queued. Voice and STUN traffic on those ports cannot use domain lists.');
+ if(op==='game'){
+   text('question',gameMode==='off'?'Turn off Game Filter?':'Apply Game Filter · '+gameLabels[gameMode]+'?');
+   if(gameMode!=='off')$('reason').append(' '+$('gameNote').textContent);
+ }
  if(op==='remove'){
    const n=arg.names.length,dest=destination(arg.dest);
    text('reviewLabel',ipList(arg.dest)?'Review IP addresses':'Review domains');
@@ -104,6 +110,7 @@ function controls(){
  $('insertSet').disabled=$('setChoice').disabled=disabled||busy||readingFile||!$('setChoice').value.startsWith('ipset:');
  $('refresh').disabled=busy;
  strategyControls(disabled);
+ gameControls(disabled);
 }
 async function request(op='read',arg=''){
  if(busy&&!editing&&op!=='read'){
@@ -245,6 +252,7 @@ function render(){
  state.ipinclude??=[];state.ipexclude??=[];
  const s=state,up=!!s.pid,missing=s.engine==='missing';
  renderStrategy();
+ renderGame();
  renderResources(s);
  $('loading').hidden=true;$('content').hidden=false;
  text('device',(s.model||'ASUS')+'  /  Merlin');
@@ -266,6 +274,12 @@ function render(){
   $('details').append(element('dt',name),element('dd',value||'—'));
  }
  $('events').replaceChildren();
+ if(s.gameEffective){
+   const [scope,t,u]=s.gameEffective.split(' ');
+   for(const [name,value] of [['Game filter',$('activeGame').textContent],['Game TCP',t],['Game UDP',u]]){
+    if(value!=='-')$('details').append(element('dt',name),element('dd',value));
+   }
+ }
  for(const [stamp,action,result] of [...s.history].reverse()){
   const row=item(time(stamp)+' · '+labels[action]);
   row.append(element('span',result==='ok'?'Success':result));$('events').append(row);

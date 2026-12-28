@@ -86,7 +86,28 @@ for cpu in armv7 aarch64;do
   grep -q 'Loaded 2 ip/subnets .*ipinclude.list' /output
   grep -q 'Loaded 1 ip/subnets .*ipexclude.list' /output
   cp /small lists/user.list
+  echo 'both:ipset:1024-65535:1024-65535' >game.conf
+  for target in base 1-d-22-s-1-1-3-6 $(awk 'BEGIN{for(i=1;i<=22;i++)printf " f%02d f%02dd",i,i}');do
+    awk -v op=apply -v available=1 -v requested=f14X"$target" -f strategy.awk seed >nfqws.conf
+    options
+    [ "$game_scope" = ipset ] && [ "$game_t" != - ] && [ "$game_u" != - ] || exit 1
+    case "$target" in
+      f*d) [ "$game_u" = '1024-19293,19345-49999,50101-65535' ] || exit 1
+           [ "$game_t" = '1024-2052,2054-2082,2084-2086,2088-2095,2097-8442,8444-65535' ] || exit 1;;
+      *) [ "$game_t:$game_u" = '1024-65535:1024-65535' ] || exit 1;;
+    esac
+    case "$args" in *'--dpi-desync-any-protocol=1'*'ACTIVE_GAME_UDP.bin'*) :;;*) exit 1;;esac
+    "$q" /zapretui/cpu/$cpu --dry-run --qnum=300 --dpi-desync-fwmark="$DESYNC_MARK" $args >/output 2>&1 || { echo "$target";cat /output;exit 1; }
+  done
+  echo "$cpu Game Filter profile validation passed"
   : >lists/ipinclude.list
+  options
+  [ "$game_t:$game_u" = '-:-' ]
+  echo 'udp:all:3000:27015,30000-30004' >game.conf
+  options
+  [ "$game_t:$game_u" = '-:27015,30000-30004' ]
+  "$q" /zapretui/cpu/$cpu --dry-run --qnum=300 $args >/output 2>&1 || { cat /output;exit 1; }
+  echo 'off:ipset:1024-65535:1024-65535' >game.conf
   : >lists/ipexclude.list
   echo "$cpu IPSet profiles passed"
 done

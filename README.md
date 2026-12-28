@@ -1,8 +1,8 @@
-# ZapretUI Classic 1.4.0 для Asuswrt-Merlin
+# ZapretUI Classic 1.5.0 для Asuswrt-Merlin
 
 Ветка `classic` устанавливает [Zapret 1 v72.13](https://github.com/bol-van/zapret/releases/tag/v72.13) с движком `nfqws`. В [main](https://github.com/WhityFoxx/asuswrt-merlin-zapretui/tree/main) остаётся Zapret 2.
 
-## Обновление Classic 1.0.0–1.3.0 и переход с ZapretUI 0.3.x
+## Обновление Classic 1.0.0–1.4.0 и переход с ZapretUI 0.3.x
 
 С версии 1.0.2 защитная метка nfqws и правило исключения из очереди используют один бит `0x20000000`. На тестовом RT-AX58U трафик из LAN уже имел прежний бит `0x40000000`. Поэтому правила пропускали его мимо nfqws. Обновление не меняет метки Xray и не отключает ускорение роутера.
 
@@ -11,7 +11,7 @@
 Закройте старую вкладку панели и выполните в SSH на роутере под администратором. Нужны ARMv7 или ARM64, Merlin с поддержкой дополнений, включённые пользовательские скрипты JFFS, Entware на USB, iptables с NFQUEUE и connbytes. Установщик проверяет наличие 512 КиБ на JFFS и 10 МиБ на /opt. Работает без mktemp.
 
 ```sh
-curl -q -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/classic-v1.4.0/install.sh | sh
+curl -q -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/classic-v1.5.0/install.sh | sh
 ```
 
 Команда загружает установщик из тега. Он сверяет SHA-256 архива до распаковки. Для проверки только загрузки и хеша используйте `sh -s -- --check` вместо `sh` в конце команды.
@@ -22,6 +22,19 @@ curl -q -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretu
 4. Если старый движок работал, установщик запускает Classic. Иначе откройте **VPN → Zapret 1**, обновите страницу с Ctrl+F5, проверьте Domains → Included и нажмите Start. После перезагрузки роутера запустите движок вручную.
 
 ![Панель стратегий](dist/Flowseal.png)
+
+## Game Filter
+
+Откройте **Strategies → Game Filter** или нажмите **Game Filter** в Overview. После обновления с 1.4.0 и более ранних версий фильтр выключен. Для каждого из 22 профилей используются его игровые правила из [Flowseal 1.10.4](https://github.com/Flowseal/zapret-discord-youtube/tree/176f56dc3f11ce5915c26abcdde903f93d835b64). Для исходной и пользовательской стратегий применяются игровые правила General.
+
+1. Выберите **TCP**, **UDP** или **TCP + UDP** в зависимости от игры. Фильтр определяет трафик по адресам и портам. Он не распознаёт запущенные приложения.
+2. По умолчанию обрабатываются адреса серверов из **IPSet → Included**. Если список пуст, дополнительные правила остаются в ожидании до добавления адресов. **All public destinations** позволяет работать без этого списка. В обоих случаях действуют **IPSet → Excluded** и встроенные исключения для локальных сетей. Доменные списки на игровые порты не распространяются.
+3. Укажите порты назначения отдельно для каждого протокола, например `27015,30000-30100`. Допускается до семи непересекающихся записей по возрастанию в пределах 1024–65535. Если включены дополнительные порты Discord, их обслуживают отдельные правила Discord.
+4. Нажмите **Apply Game Filter**. Панель перезапустит только работающий Zapret. При ошибке перезапуска она попытается восстановить прежние настройки. Чтобы убрать игровые правила, выберите **Off** и примените изменение.
+
+**На RT-AX58U лучше начать с портов конкретной игры.** Диапазон по умолчанию `1024-65535` охватывает и другие приложения. Первые пакеты соединений основной локальной сети на выбранных портах попадают в очередь до проверки IPSet в nfqws. Широкие диапазоны могут повысить нагрузку на процессор даже при небольшом списке адресов.
+
+![Game Filter](dist/GameFilter.png)
 
 ## Импорт из XrayUI в IPSet
 
@@ -105,7 +118,7 @@ example.org
 
 ## Возможности и ограничения
 
-- 22 профиля на основе [Flowseal 1.10.4](https://github.com/Flowseal/zapret-discord-youtube/tree/176f56dc3f11ce5915c26abcdde903f93d835b64). Перенесены параметры HTTP, TLS и QUIC для Linux. Списки сайтов задаёт владелец роутера. Правила WinDivert, игровые фильтры, внешние наборы IP и автоматическое обновление файлов из Windows не используются.
+- 22 профиля на основе [Flowseal 1.10.4](https://github.com/Flowseal/zapret-discord-youtube/tree/176f56dc3f11ce5915c26abcdde903f93d835b64). Перенесены параметры HTTP, TLS, QUIC и игровые правила для Linux. Списки сайтов задаёт владелец роутера. Правила WinDivert, внешние наборы IP и автоматическое обновление файлов из Windows не используются.
 - Дополнительные порты Discord включаются отдельно. UDP 19294–19344 и 50000–50100 для Discord и STUN работают без доменного фильтра. По умолчанию обрабатываются TCP 80/443 и UDP 443 для General.
 - Редактор поддерживает формат NFQWS_OPT, который генерируют элементы формы, и идентификаторы профилей. Панель проверяет диапазоны и не запускает введённые команды. Сохранённые в браузере профили разделены по движкам.
 - Вставка списков, импорт и экспорт TXT, исключения, режимы фильтрации, статистика памяти и очереди. До 253 символов в имени и 63 в каждой его части между точками.
@@ -144,8 +157,8 @@ git show classic-v1.1.0:dist/zapretui-1.1.0.tar.gz > .work/classic110.tgz
 bash tests/migration.sh .work/busybox .work/old.tgz .work/classic110.tgz
 git show classic-v1.2.0:dist/zapretui-1.2.0.tar.gz > .work/classic120.tgz
 bash tests/migration.sh .work/busybox .work/old.tgz .work/classic120.tgz
-git show classic-v1.3.0:dist/zapretui-1.3.0.tar.gz > .work/classic130.tgz
-bash tests/migration.sh .work/busybox .work/old.tgz .work/classic130.tgz
+git show classic-v1.4.0:dist/zapretui-1.4.0.tar.gz > .work/classic140.tgz
+bash tests/migration.sh .work/busybox .work/old.tgz .work/classic140.tgz
 ```
 
 Для проверки с настоящим v2dat передайте четвёртым аргументом папку с `v2dat-arm64`, `v2dat-armv7` и обоими статическими QEMU. Пятый аргумент необязателен. Это путь к `geoip.dat` из [тестового выпуска Loyalsoldier](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/tag/202612281612) для проверки импорта Google и Telegram.

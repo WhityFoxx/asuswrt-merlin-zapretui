@@ -14,6 +14,7 @@ def page(demo):
     head = '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZapretUI Classic</title>'
     panel = source('panel.html')
     js = source('panel.js').replace('// TRANSPORT',source('preview.js' if demo else 'router.js')).replace('// STRATEGIES',source('strategy.js'))
+    js = js.replace('// GAME_EDITOR',source('game.js'))
     js = js.replace('/* FLOW_PROFILES */{}',json.dumps(profiles,separators=(',',':')).replace('<',r'\u003c'))
     if demo:
         js=js.replace("/* GEO_PREVIEW */{}",json.dumps(groups,separators=(",",":")))
@@ -43,7 +44,7 @@ files.update(geo_files)
 def checksum(content):
     return hashlib.sha256(content).hexdigest()
 files['SHA256SUMS']=''.join(f'{checksum(data)}  {name}\n' for name,data in files.items()).encode()
-version='1.4.0'
+version='1.5.0'
 package=dist/f'zapretui-{version}.tar.gz'
 with package.open('wb') as out, gzip.GzipFile(filename='',mode='wb',fileobj=out,mtime=0) as stream,tarfile.open(fileobj=stream,mode='w') as archive:
     for name,data in files.items():

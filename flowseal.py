@@ -9,7 +9,7 @@ def service_fragment():
     cases=[]
     for key,p in profiles.items():
         fields=[]
-        for k in ('web','youtube','media','voice','quic'):
+        for k in ('web','youtube','media','voice','quic','game_tcp','game_udp'):
             v=p[k]
             assert re.fullmatch(r'[A-Za-z0-9._,=/@+! -]*',v)
             fields.append(k+"='"+v+"'")

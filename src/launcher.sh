@@ -29,6 +29,18 @@ web_rules(){
          add "$generated";;
   esac
 }
+game_rules(){
+  ranges=$(awk -v effective=1 -v profile="$code" -v ips="$ipcount" -f "$D/game.awk" "$D/game.conf") || die 'Invalid Game Filter'
+  read -r game_scope game_t game_u <<EOF
+$ranges
+EOF
+  [ "$game_t:$game_u" != "-:-" ] || return 0
+  case "$code" in f*) :;; *) fs_load f14 || die 'Missing General game rules';; esac
+  game_filters="--ipset-exclude-ip=0.0.0.0/8,10.0.0.0/8,127.0.0.0/8,172.16.0.0/12,192.168.0.0/16,169.254.0.0/16,224.0.0.0/4,100.64.0.0/10 $ipblock"
+  if [ "$game_scope" = ipset ];then game_filters="--ipset=$D/lists/ipinclude.list $game_filters";fi
+  if [ "$game_t" != - ];then add "--filter-tcp=$game_t $game_filters $game_tcp";fi
+  if [ "$game_u" != - ];then add "--filter-udp=$game_u $game_filters $game_udp";fi
+}
 options(){
   mode=$(sed -n 's/^MODE_FILTER=//p' "$F")
   wan=$(sed -n 's/^ISP_INTERFACE=//p' "$F")
@@ -67,9 +79,10 @@ options(){
   if [ "$mode" != none ] && [ "$ipcount" -gt 0 ];then
     ipfilter="--ipset=$D/lists/ipinclude.list $exclude"
     web_rules "$ipfilter" "$ipfilter"
-    if [ "$mode" = hostlist ] && [ "$hasdomains" = 0 ];then return 0;fi
+    if [ "$mode" = hostlist ] && [ "$hasdomains" = 0 ];then game_rules;return 0;fi
   fi
   web_rules "$hosts" "$plain"
+  game_rules
 }
 ipt(){ iptables $waitarg -t mangle "$@"; }
 queued(){ awk '$1==300{ok=1} END{exit !ok}' "$Q"; }
@@ -89,6 +102,28 @@ detach(){
   done
   return "$rc"
 }
+game_attach(){
+  [ "$game_t:$game_u" != "-:-" ] || return 0
+  # Only the main LAN. Do not send the router's own upstream sockets to
+  # the additional game queues. Use separate disjoint port ranges.
+  lan_ip=$(nvram get lan_ipaddr)
+  lan_mask=$(nvram get lan_netmask)
+  for field in "$lan_ip" "$lan_mask";do
+    printf '%s\n' "$field" | awk -F. 'NF!=4{exit 1}{for(i=1;i<=4;i++)if($i!~/^[0-9]+$/ || $i+0>255)exit 1}END{if(NR!=1)exit 1}' || return 1
+  done
+  [ "$lan_mask" != 0.0.0.0 ] || return 1
+  lan="$lan_ip/$lan_mask"
+  ipt -A zuc_post -o "$wan" -s "$lan_ip" -j RETURN || return 1
+  ipt -A zuc_pre -i "$wan" -d "$lan_ip" -j RETURN || return 1
+  for proto in tcp udp;do
+    case "$proto" in tcp) list=$game_t;; udp) list=$game_u;;esac
+    [ "$list" != - ] || continue
+    for span in $(printf '%s' "$list" | tr ',-' ' :');do
+      ipt -A zuc_post -s "$lan" -o "$wan" -p "$proto" --dport "$span" -m mark ! --mark "$DESYNC_MARK/$DESYNC_MARK" -m connbytes --connbytes 1:6 --connbytes-dir original --connbytes-mode packets -j NFQUEUE --queue-num 300 --queue-bypass || return 1
+      ipt -A zuc_pre -d "$lan" -i "$wan" -p "$proto" --sport "$span" -m connbytes --connbytes 1:6 --connbytes-dir reply --connbytes-mode packets -j NFQUEUE --queue-num 300 --queue-bypass || return 1
+    done
+  done
+}
 attach(){
   ipt -N zuc_post && ipt -N zuc_pre || return 1
   for proto in tcp udp;do
@@ -97,6 +132,7 @@ attach(){
     ipt -A zuc_post -o "$wan" -p "$proto" -m multiport --dports "$ports" -m mark ! --mark "$DESYNC_MARK/$DESYNC_MARK" -m connbytes --connbytes 1:$limit --connbytes-dir original --connbytes-mode packets -j NFQUEUE --queue-num 300 --queue-bypass || return 1
     ipt -A zuc_pre -i "$wan" -p "$proto" -m multiport --sports "$ports" -m connbytes --connbytes 1:15 --connbytes-dir reply --connbytes-mode packets -j NFQUEUE --queue-num 300 --queue-bypass || return 1
   done
+  game_attach || return 1
   ipt -A POSTROUTING -j zuc_post && ipt -A FORWARD -j zuc_pre && ipt -A INPUT -j zuc_pre
 }
 stop(){

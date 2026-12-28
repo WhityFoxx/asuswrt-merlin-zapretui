@@ -8,19 +8,19 @@ function encodeData(value){
 async function send(op,arg){
  if(op==='geoapply')return exchange(op,arg.job);
  const longDelete=(op==='del'||op==='undo')&&arg.length>63;
- if(['include','exclude','ipinclude','ipexclude'].includes(op)||op==='geopreview'||op==='remove'||longDelete){
+ if(['include','exclude','ipinclude','ipexclude','game'].includes(op)||op==='geopreview'||op==='remove'||longDelete){
   const geo=op==='geopreview';
   const dest=geo||op==='remove'?arg.dest:longDelete?(op==='del'?'include':'exclude'):op;
-  const lines=geo?arg.lines:op==='remove'?[arg.payload]:longDelete?[arg]:arg;
+  const lines=geo?arg.lines:op==='remove'?[arg.payload]:op==='game'?[arg.before,arg.after]:longDelete?[arg]:arg;
   const job=nonce(),encoded=encodeData(lines.join('\n'));
   const parts=encoded.match(/.{1,72}/g);
   for(const [i,part] of parts.entries()){
-   notify((geo?(ipList(dest)?'Reading Xray sets':'Resolving GeoSite'):op==='remove'?'Sending selection':longDelete?'Removing domain':'Sending '+lines.length+' entries')+' · '+(i+1)+' of '+parts.length);
+   notify((op==='game'?'Sending Game Filter':geo?(ipList(dest)?'Reading Xray sets':'Resolving GeoSite'):op==='remove'?'Sending selection':longDelete?'Removing domain':'Sending '+lines.length+' entries')+' · '+(i+1)+' of '+parts.length);
    const ack=await exchange('chunk',codes[dest]+job+String(i).padStart(4,'0')+part);
    if(ack.result!=='ok')return {...state,result:ack.result};
   }
   if(geo||op==='remove'||longDelete)return exchange(longDelete?'longdel':op,codes[dest]+job+String(encoded.length).padStart(5,'0'));
-  notify('Saving '+lines.length+' entries…');
+  notify(op==='game'?'Saving Game Filter…':'Saving '+lines.length+' entries…');
   return exchange(op,job+String(encoded.length).padStart(5,'0'));
  }
  return exchange(op,arg&&!['mode','strategy'].includes(op)?encodeData(arg):arg);

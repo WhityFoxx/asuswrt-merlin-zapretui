@@ -16,6 +16,22 @@ const {pathToFileURL}=require('node:url');
  await act('#toggle');assert.equal(await p.textContent('#health'),'Service stopped');
  assert.equal(await p.textContent('#memZapret'),'Stopped');
  await act('#toggle');assert.equal(await p.textContent('#health'),'Service running');
+ await p.click('#openGame');await p.click('[data-game=both]');
+ assert.equal(await p.inputValue('#gameTCP'),'1024-65535');
+ assert.match(await p.textContent('#gameNote'),/Waiting for IPSet/);
+ await p.selectOption('#gameScope','all');
+ for(const bad of ['80','65536','3000-2000','2000-2048,2048','1024,1025,1026,1027,1028,1029,1030,1031','1024;echo']){
+   await p.fill('#gameTCP',bad);assert.ok(await p.isDisabled('#gameApply'),bad);
+ }
+ await p.fill('#gameTCP','27015-27030');await p.fill('#gameUDP','27000-27100,30740');
+ await p.locator('#gameCard').screenshot({path:'dist/GameFilter.png'});
+ await p.click('#gameApply');await p.click('button[value=cancel]');
+ assert.equal(await p.textContent('#activeGame'),'Off');
+ await act('#gameApply');assert.equal(await p.textContent('#activeGame'),'TCP + UDP');
+ await p.click('#gameDefaults');assert.equal(await p.inputValue('#gameUDP'),'1024-65535');
+ await p.click('#gameReset');assert.equal(await p.inputValue('#gameUDP'),'27000-27100,30740');
+ await p.click('[data-game=off]');await act('#gameApply');
+ assert.equal(await p.textContent('#activeGame'),'Off');
  await p.click('[data-tab=strategy]');
  await p.click('[data-preset=fake]');
  await p.screenshot({path:'dist/Strategies.png',fullPage:true});
