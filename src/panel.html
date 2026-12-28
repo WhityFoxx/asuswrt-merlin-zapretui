@@ -110,7 +110,7 @@
    <p id="which"></p>
    <form id="addForm">
     <div class="row between"><label for="host">Domains &amp; GeoSite</label>
-     <div class="row"><button type="button" class="link" id="clearHosts" hidden>Clear</button>
+     <div class="row"><button type="button" class="link" id="clearHosts" hidden>Clear input</button>
       <button type="button" class="link" id="importHosts" data-icon="upload">Import .txt</button>
       <input type="file" id="hostsFile" accept=".txt,text/plain" hidden>
      </div>
@@ -127,6 +127,13 @@
     </div>
    </form>
    <div class="row between search"><b id="total"></b><input type="search" id="search" placeholder="Search domains" aria-label="Search domains"></div>
+   <div class="row" id="bulk">
+    <label class="inline"><input type="checkbox" id="selectMatches"><span id="selectLabel">Select all</span></label>
+    <button class="link" id="deselect" hidden>Deselect all</button>
+    <button class="button" id="removeSelected" hidden>Remove selected</button>
+    <button id="clearList">Clear list</button>
+   </div>
+   <div id="outsideSearch" role="status" hidden></div>
    <div id="list"></div>
    <div class="row between" id="pager"><button class="link" id="prev">← Previous</button><span id="page"></span><button class="link" id="next">Next →</button></div>
    <p>GeoSite uses a local V2Fly snapshot. Nested lists are included. Exact names start with ^. Patterns and single-label suffixes are skipped. Adding entries preserves existing lines and restarts a running Zapret once.</p>
@@ -137,6 +144,9 @@
   <div class="card"><h2 data-icon="log">Recent changes</h2><p>Last 12 actions from ZapretUI since the router booted.</p><div id="events"></div></div>
 </section>
 </div>
-<footer><span>ZapretUI &nbsp; Classic 1.1.0</span><span id="time"></span></footer>
-<dialog id="confirm"><h2 id="question"></h2><p id="reason"></p><form method="dialog" class="row"><button value="cancel" class="button">Cancel</button><button value="yes" id="yes" class="button primary">Confirm</button></form></dialog>
+<footer><span>ZapretUI &nbsp; Classic 1.2.0</span><span id="time"></span></footer>
+<dialog id="confirm"><h2 id="question"></h2><p id="reason"></p>
+ <details id="removeDetails" hidden><summary>Review domains</summary><pre id="removeNames"></pre></details>
+ <form method="dialog" class="row"><button value="cancel" class="button" autofocus>Cancel</button><button value="yes" id="yes" class="button primary">Confirm</button></form>
+</dialog>
 </main>

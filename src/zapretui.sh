@@ -66,9 +66,39 @@ setstrategy() {
 # No generic file reader. Only publish domain lines, never comments, secrets or raw config.
 domains() {
   [ -f "$1" ] && [ ! -L "$1" ] || return 0
-  awk 'NR>5000 {exit} {sub(/\r$/,"")} /^\^?[A-Za-z0-9.-]+$/ && length<=254 {
-    printf "%s\"%s\"",sep,tolower($0);sep=","
-  }' "$1"
+  # Selection bits refer to exactly the rows emitted by this function.
+  awk -v bits="${2:-}" -v expected="${3:-0}" -v lf="${4:-0}" -v guard="${5:-}" '
+    BEGIN {weight[0]=1;weight[1]=2;weight[2]=4;weight[3]=8}
+    NR>5000 {if(bits!="")too_big=1;exit}
+    {
+      name=$0;sub(/\r$/,"",name)
+      if(name~/^\^?[A-Za-z0-9.-]+$/ && length(name)<=254){
+        if(bits==""){printf "%s\"%s\"",sep,tolower(name);sep=",";next}
+        digit=index("0123456789abcdef",substr(bits,2+int(n/4),1))-1
+        selected=(bits=="all" || int(digit/weight[n%4])%2==1)
+        n++
+        if(selected){removed++;next}
+      }
+      if(bits!="")printf "%s%s",$0,(NR<=lf?"\n":"")
+    }
+    END {
+      if(bits!=""){
+        if(too_big)exit 5
+        if(removed!=expected || (bits!="all" && (length(bits)!=1+int((n+3)/4) || (n%4 && digit>=weight[n%4]))))exit 2
+        if(guard=="keep" && removed==n)exit 3
+        if(guard=="stop" && removed!=n)exit 2
+      }
+    }' "$1"
+}
+publish_list() {
+  revision=
+  if domains "$2" > "$RUN/rows";then
+    revision=$(digest_file "$RUN/rows") || revision=
+  fi
+  printf ',"%s":[' "$1"
+  cat "$RUN/rows"
+  printf '],"%sRevision":"%s"' "$1" "$revision"
+  rm -f "$RUN/rows"
 }
 clean() { tr -cd 'A-Za-z0-9_,.:-' | cut -c1-160; }
 rss() {
@@ -123,9 +153,10 @@ EOF
     profile=unavailable
     if [ "$ENGINE" != missing ]; then profile=$(strategy read '' "$CONF") || profile=unavailable;fi
     printf '"strategy":"%s","flow":%s,' "$profile" "$FLOW"
-    printf '"resources":';resources;printf ','
-    printf '"include":['; domains "$INCLUDE"; printf '],"exclude":['; domains "$EXCLUDE"
-    printf '],"history":['
+    printf '"resources":';resources
+    publish_list include "$INCLUDE"
+    publish_list exclude "$EXCLUDE"
+    printf ',"history":['
     if [ -f "$RUN/history" ]; then
       tail -n 12 "$RUN/history" | awk '/^[0-9]+ [a-z]+ [a-z]+$/ {printf "%s[\"%s\",\"%s\",\"%s\"]",s,$1,$2,$3;s=","}'
     fi
@@ -157,7 +188,7 @@ commit() {
     previous=$(digest_file "$work/old") && [ -n "$previous" ] && [ "$previous" = "$(digest_file "$target")" ] || { RESULT=changed;return; }
   fi
   mv -f "$work/old" "$target.zui-backup" && mv -f "$work/new" "$target" || { RESULT=write; return; }
-  if [ "$was" = yes ] && ! service restart; then
+  if [ "$was" = yes ] && ! service "${1:-restart}"; then
     if mv -f "$target.zui-backup" "$target" && service restart; then RESULT=rollback
     else RESULT=recovery; fi
   fi
@@ -262,6 +293,36 @@ $receipt" ] && [ -s "$RUN/geo.add" ] || { RESULT=changed;return; }
   rm -f "$RUN/geo.add" "$RUN/geo.stats" "$DATA/upload.json"
   commit
 }
+remove_many() {
+  case "$ARG" in
+    i*) dest=i; file=$INCLUDE;;
+    x*) dest=x; file=$EXCLUDE;;
+    *) RESULT=invalid;return;;
+  esac
+  ARG=${ARG#?}
+  decode_batch || return
+  # A single snapshot, expected count, explicit stop consent and index bitmap.
+  [ "${#hosts}" -le 1323 ] && [ "$(printf '%s' "$hosts" | wc -l)" -eq 0 ] &&
+    printf '%s\n' "$hosts" | grep -Eq '^[0-9a-f]{64}:[1-9][0-9]{0,3}:[ns]:(all|x[0-9a-f]+)$' || { RESULT=invalid;return; }
+  IFS=: read -r revision count consent bits <<EOF
+$hosts
+EOF
+  prepare "$file" || return
+  domains "$work/old" > "$RUN/rows" && actual=$(digest_file "$RUN/rows") || { RESULT=write;return; }
+  rm -f "$RUN/rows"
+  [ "$actual" = "$revision" ] || { RESULT=changed;return; }
+  action=restart;guard=
+  if [ "$dest:$MODE:$was" = i:list:yes ];then
+    guard=keep
+    if [ "$consent" = s ];then guard=stop;action=stop;fi
+  elif [ "$consent" = s ];then RESULT=changed;return;fi
+  domains "$work/old" "$bits" "$count" "$(wc -l < "$work/old")" "$guard" > "$work/new"
+  case "$?" in
+    0) :;;2) RESULT=invalid;return;;3) RESULT=lastdomain;return;;
+    5) RESULT=large;return;;*) RESULT=write;return;;
+  esac
+  commit "$action"
+}
 add_many() {
   case "$OP" in
     include) dest=i; file=$INCLUDE;other=$EXCLUDE;;
@@ -336,6 +397,7 @@ dispatch() {
     mode) setmode;;
     strategy) setstrategy;;
     include|exclude) add_many;;
+    remove) remove_many;;
     geoapply) geo_commit;;
     longdel)
       geo_paths && decode_batch || return
@@ -373,7 +435,7 @@ handle() {
   case "$(printf '%s' "$token" | cut -c9)" in
     q) OP=read;; s) OP=start;; t) OP=stop;; r) OP=restart;; m) OP=mode;; p) OP=strategy;;
     a) OP=add;; d) OP=del;; b) OP=omit;; e) OP=undo;;
-    g) OP=geopreview;; u) OP=geoapply;; l) OP=longdel;;
+    g) OP=geopreview;; u) OP=geoapply;; l) OP=longdel;; k) OP=remove;;
     c) OP=chunk;; i) OP=include;; x) OP=exclude;; *) exit 1;;
   esac
   [ -d "$DATA" ] || exit 1

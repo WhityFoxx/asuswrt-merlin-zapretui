@@ -24,5 +24,5 @@ NFQWS_OPT="--filter-tcp=80,443 --dpi-desync=multisplit --dpi-desync-split-pos=1 
 ZUI_ALT=f14
 # ZapretUI end
 '''
-    files['runtime/version']=b'ZapretUI Classic 1.1.0 / nfqws v72.13\n'
+    files['runtime/version']=b'ZapretUI Classic 1.2.0 / nfqws v72.13\n'
     return files

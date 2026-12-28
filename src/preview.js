@@ -30,6 +30,10 @@ function simulateGeo({dest,lines}){
 async function send(op,arg){
  if(op==='geopreview')return simulateGeo(arg);
  if(op==='geoapply')sample[arg.dest].push(...arg.names);
+ if(op==='remove'){
+   sample[arg.dest]=sample[arg.dest].filter((_,i)=>!arg.rows.has(i));
+   if(arg.stop){sample.pid='';sample.packets='';sample.backlog='';sample.drops=''}
+ }
 
  if(op!=='read')await sleep(180);
  const t=Math.floor(Date.now()/1000);

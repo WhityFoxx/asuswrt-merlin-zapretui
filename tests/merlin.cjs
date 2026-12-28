@@ -2,7 +2,7 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
-const html=execFileSync('tar',['-xOf','dist/zapretui-1.1.0.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
+const html=execFileSync('tar',['-xOf','dist/zapretui-1.2.0.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
 assert(!html.includes('const preview=true'));
 (async()=>{
  const browser=await chromium.launch();
@@ -13,7 +13,7 @@ assert(!html.includes('const preview=true'));
  let failRead=true,partAck,job,body64='';
  page.on('pageerror',err=>errors.push(err));
  const state={id:'initial',last:'none',stamp:1,model:'RT-AX58U',result:'ok',engine:'classic',pid:'222',mode:'list',queue:'200',packets:'1002',backlog:'0',drops:'0',include:[],exclude:[],history:[]};
- state.strategy='base';
+ state.strategy='base';state.includeRevision='a'.repeat(64);state.excludeRevision='b'.repeat(64);
  await page.route('**/*',async r=>{
   const u=new URL(r.request().url());
   assert.equal(u.hostname,'router.test');
@@ -26,7 +26,7 @@ assert(!html.includes('const preview=true'));
   if(u.pathname==='/applyapp.cgi'){
     const body=JSON.parse(decodeURIComponent(r.request().postData()));
     const token=body.rc_service;
-    assert.equal(body.action_mode,'apply');assert.match(token,/^restart_zui[0-9a-f]{8}[qmapcixgu]/);
+    assert.equal(body.action_mode,'apply');assert.match(token,/^restart_zui[0-9a-f]{8}[qmapcixguk]/);
     assert(token.length<=105);
     if(token[19]==='c'){
       const seq=Number(token.slice(29,33));
@@ -43,6 +43,17 @@ assert(!html.includes('const preview=true'));
       assert.equal(Buffer.from(body64,'base64url').toString(),'geosite:google');
       partAck={id:token.slice(11,19),result:'ok',job,names:['google.com','^accounts.google.com'],skip:1,duplicates:2,conflicts:1};
       return r.fulfill({json:{}});
+    }
+    if(token[19]==='k'){
+      assert.equal(token.slice(20,29),job);
+      assert.equal(+token.slice(29),body64.length);
+      const dest=job[0]==='i'?'include':'exclude';
+      const [rev,count,stop,mask]=Buffer.from(body64,'base64url').toString().split(':');
+      assert.equal(rev,state[dest+'Revision']);
+      assert.equal(stop,'n');
+      const before=state[dest].length;
+      state[dest]=mask==='all'?[]:state[dest].filter((_,i)=>!(parseInt(mask[1+(i>>2)],16)&(1<<(i%4))));
+      assert.equal(before-state[dest].length,+count);
     }
     if(token[19]==='u'){
       assert.equal(token.slice(20),job);
@@ -111,6 +122,21 @@ assert(!html.includes('const preview=true'));
  await page.click('#add');await page.click('#yes');
  await page.waitForSelector('[aria-label="Remove ^accounts.google.com"]');
  assert.deepEqual(state.exclude,['first.example','second.example','google.com','^accounts.google.com']);
+ await page.check('[aria-label="Select ^accounts.google.com"]');
+ await page.check('[aria-label="Select first.example"]');
+ await page.click('#removeSelected');await page.click('#yes');
+ await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Removed 2'));
+ assert.deepEqual(state.exclude,['second.example','google.com']);
+ await page.fill('#search','google');
+ await page.click('#clearList');assert.match(await page.textContent('#question'),/Clear Excluded \(2\)/);
+ await page.click('#yes');await page.waitForSelector('#clearList:disabled');
+ await page.waitForSelector('#refresh:enabled');
+ assert.deepEqual(state.exclude,[]);assert.equal(state.include.length,44);
+ await page.click('.seg [data-list=include]');
+ await page.fill('#search','video');await page.check('#selectMatches');
+ await page.click('#removeSelected');await page.click('#yes');
+ await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Removed 43'));
+ assert.deepEqual(state.include,['test.net']);
  Object.assign(state,{engine:'classic',strategy:'base',flow:1});
  await page.click('#refresh');await page.waitForSelector('#refresh:enabled');
  await page.click('[data-tab=strategy]');await page.selectOption('#flowChoice','f14');

@@ -8,18 +8,18 @@ function encodeData(value){
 async function send(op,arg){
  if(op==='geoapply')return exchange(op,arg.job);
  const longDelete=(op==='del'||op==='undo')&&arg.length>63;
- if(op==='include'||op==='exclude'||op==='geopreview'||longDelete){
+ if(op==='include'||op==='exclude'||op==='geopreview'||op==='remove'||longDelete){
   const geo=op==='geopreview';
-  const dest=geo?arg.dest:longDelete?(op==='del'?'include':'exclude'):op;
-  const lines=geo?arg.lines:longDelete?[arg]:arg;
+  const dest=geo||op==='remove'?arg.dest:longDelete?(op==='del'?'include':'exclude'):op;
+  const lines=geo?arg.lines:op==='remove'?[arg.payload]:longDelete?[arg]:arg;
   const job=nonce(),encoded=encodeData(lines.join('\n'));
   const parts=encoded.match(/.{1,72}/g);
   for(const [i,part] of parts.entries()){
-   notify((geo?'Resolving GeoSite':longDelete?'Removing domain':'Sending '+lines.length+' domains')+' · '+(i+1)+' of '+parts.length);
+   notify((geo?'Resolving GeoSite':op==='remove'?'Sending selection':longDelete?'Removing domain':'Sending '+lines.length+' domains')+' · '+(i+1)+' of '+parts.length);
    const ack=await exchange('chunk',codes[dest]+job+String(i).padStart(4,'0')+part);
    if(ack.result!=='ok')return {...state,result:ack.result};
   }
-  if(geo||longDelete)return exchange(geo?op:'longdel',codes[dest]+job+String(encoded.length).padStart(5,'0'));
+  if(geo||op==='remove'||longDelete)return exchange(longDelete?'longdel':op,codes[dest]+job+String(encoded.length).padStart(5,'0'));
   notify('Saving '+lines.length+' domains…');
   return exchange(op,job+String(encoded.length).padStart(5,'0'));
  }
