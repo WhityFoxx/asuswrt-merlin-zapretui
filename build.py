@@ -43,7 +43,7 @@ files.update(geo_files)
 def checksum(content):
     return hashlib.sha256(content).hexdigest()
 files['SHA256SUMS']=''.join(f'{checksum(data)}  {name}\n' for name,data in files.items()).encode()
-version='1.2.0'
+version='1.3.0'
 package=dist/f'zapretui-{version}.tar.gz'
 with package.open('wb') as out, gzip.GzipFile(filename='',mode='wb',fileobj=out,mtime=0) as stream,tarfile.open(fileobj=stream,mode='w') as archive:
     for name,data in files.items():

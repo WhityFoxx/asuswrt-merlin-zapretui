@@ -40,7 +40,7 @@ fs_profile() {
     *) return 1;;
   esac
   if [ "$ZUI_ALT" != "${ZUI_ALT%d}" ]; then
-    add "--filter-udp=19294-19344,50000-50100 $voice"
+    add "--filter-udp=19294-19344,50000-50100 $ipblock $voice"
     if [ -n "$media" ]; then
       fs_target discord.media 2053,2083,2087,2096,8443 "$media" || return 1
     fi
@@ -51,6 +51,5 @@ fs_profile() {
   case "$ZUI_ALT" in
     f22|f22d) fs_target speedtest.net 443 "$youtube" || return 1;;
   esac
-  add "--filter-tcp=$tcp $hosts $web"
-  add "--filter-udp=443 $plain $quic"
+  return 0
 }

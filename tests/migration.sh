@@ -9,9 +9,10 @@ cp "$1" "$stage/bin/busybox"
 chmod +x "$stage/bin/busybox"
 cp tests/geosite.sh "$stage/geosite.sh"
 cp tests/bulk.sh "$stage/bulk.sh"
+cp tests/ipset.sh "$stage/ipset.sh"
 cp "$2" "$stage/old.tgz"
 cp "$3" "$stage/classic.tgz"
-cp dist/zapretui-1.2.0.tar.gz "$stage/package.tgz"
+cp dist/zapretui-1.3.0.tar.gz "$stage/package.tgz"
 cd "$stage"
 : > dev/null
 cat > check.sh <<'TEST'
@@ -137,7 +138,13 @@ cp /classic/zapretui/index.asp /classic/zapretui/zapretui.sh "$g/"
 "$g/zapretui.sh" event restart_zui12345673p1-s-1-s-1-0-0-0Xf22d
 grep -q 'ZUI_ALT=f22d' "$d/nfqws.conf"
 cp "$d/nfqws.conf" /expected-classic
+echo '198.51.100.0/24' >"$d/lists/ipinclude.list"
+echo '198.51.100.1' >"$d/lists/ipexclude.list"
 sh install.sh
+grep -Fxq '198.51.100.0/24' "$d/lists/ipinclude.list"
+grep -Fxq '198.51.100.1' "$d/lists/ipexclude.list"
+: >"$d/lists/ipinclude.list"
+: >"$d/lists/ipexclude.list"
 cmp "$d/nfqws.conf" /expected-classic
 cmp "$d/launcher.sh" runtime/launcher.sh
 grep -q '"strategy":"f22d"' /www/user/zapretui/state.json
@@ -147,6 +154,7 @@ test ! -f "$r/classic.pid"
 echo 'Migration, rollback, state, menu, re-install, Classic upgrade and marks passed'
 . /geosite.sh
 . /bulk.sh
+. /ipset.sh
 TEST
 sed -i '/^touch "\$d\/nfqws2"/a cp -R "$d/lists" /old-expected' check.sh
 timeout 60 unshare -rnpf -R "$stage" /bin/busybox sh /check.sh

@@ -14,6 +14,10 @@ INIT=$PRIVATE/launcher.sh
 CONF=$PRIVATE/nfqws.conf
 INCLUDE=$PRIVATE/lists/user.list
 EXCLUDE=$PRIVATE/lists/exclude.list
+IPIN=$PRIVATE/lists/ipinclude.list
+IPOUT=$PRIVATE/lists/ipexclude.list
+has_domains(){ grep -Eq '^\^?[A-Za-z0-9.-]+[[:space:]]?$' "$INCLUDE"; }
+has_ips(){ grep -Eq '^[0-9]' "$IPIN"; }
 PIDFILE=$RUN/classic.pid
 MANAGED=0
 FLOW=0
@@ -67,12 +71,14 @@ setstrategy() {
 domains() {
   [ -f "$1" ] && [ ! -L "$1" ] || return 0
   # Selection bits refer to exactly the rows emitted by this function.
-  awk -v bits="${2:-}" -v expected="${3:-0}" -v lf="${4:-0}" -v guard="${5:-}" '
+  case "$1" in "$IPIN"|"$IPOUT"|"$IPIN".zui.*/old|"$IPOUT".zui.*/old) is_ip=1;;*) is_ip=0;;esac
+  awk -v ip="$is_ip" -v bits="${2:-}" -v expected="${3:-0}" -v lf="${4:-0}" -v guard="${5:-}" '
     BEGIN {weight[0]=1;weight[1]=2;weight[2]=4;weight[3]=8}
     NR>5000 {if(bits!="")too_big=1;exit}
     {
       name=$0;sub(/\r$/,"",name)
-      if(name~/^\^?[A-Za-z0-9.-]+$/ && length(name)<=254){
+      if(ip && name~/\/32$/)sub(/\/32$/,"",name)
+      if(ip ? (name~/^[0-9.]+(\/[0-9]+)?$/ && length(name)<=18) : (name~/^\^?[A-Za-z0-9.-]+$/ && length(name)<=254)){
         if(bits==""){printf "%s\"%s\"",sep,tolower(name);sep=",";next}
         digit=index("0123456789abcdef",substr(bits,2+int(n/4),1))-1
         selected=(bits=="all" || int(digit/weight[n%4])%2==1)
@@ -156,6 +162,8 @@ EOF
     printf '"resources":';resources
     publish_list include "$INCLUDE"
     publish_list exclude "$EXCLUDE"
+    publish_list ipinclude "$IPIN"
+    publish_list ipexclude "$IPOUT"
     printf ',"history":['
     if [ -f "$RUN/history" ]; then
       tail -n 12 "$RUN/history" | awk '/^[0-9]+ [a-z]+ [a-z]+$/ {printf "%s[\"%s\",\"%s\",\"%s\"]",s,$1,$2,$3;s=","}'
@@ -212,7 +220,7 @@ contains_host() {
 # One bounded RAM buffer. Chunks fit the existing 94-character event limit.
 # Only a matching job, destination and exact byte offset may append or commit.
 receive_part() {
-  printf '%s\n' "$ARG" | grep -Eq '^[ix][0-9a-f]{8}[0-9]{4}[A-Za-z0-9_-]{1,72}$' || { RESULT=invalid;return; }
+  printf '%s\n' "$ARG" | grep -Eq '^[ixjy][0-9a-f]{8}[0-9]{4}[A-Za-z0-9_-]{1,72}$' || { RESULT=invalid;return; }
   job=$(printf '%s' "$ARG" | cut -c1-9)
   # BusyBox awk may treat zero-padded strings such as 0010 as octal.
   offset=$(printf '%s' "$ARG" | awk '{n=substr($0,10,4);sub(/^0+/,"",n);print (n+0)*72}')
@@ -297,6 +305,8 @@ remove_many() {
   case "$ARG" in
     i*) dest=i; file=$INCLUDE;;
     x*) dest=x; file=$EXCLUDE;;
+    j*) dest=j; file=$IPIN;;
+    y*) dest=y; file=$IPOUT;;
     *) RESULT=invalid;return;;
   esac
   ARG=${ARG#?}
@@ -312,7 +322,7 @@ EOF
   rm -f "$RUN/rows"
   [ "$actual" = "$revision" ] || { RESULT=changed;return; }
   action=restart;guard=
-  if [ "$dest:$MODE:$was" = i:list:yes ];then
+  if [ "$MODE:$was" = list:yes ] && { { [ "$dest" = i ] && ! has_ips; } || { [ "$dest" = j ] && ! has_domains; }; };then
     guard=keep
     if [ "$consent" = s ];then guard=stop;action=stop;fi
   elif [ "$consent" = s ];then RESULT=changed;return;fi
@@ -327,11 +337,16 @@ add_many() {
   case "$OP" in
     include) dest=i; file=$INCLUDE;other=$EXCLUDE;;
     exclude) dest=x; file=$EXCLUDE;other=$INCLUDE;;
+    ipinclude) dest=j; file=$IPIN;other=$IPOUT;;
+    ipexclude) dest=y; file=$IPOUT;other=$IPIN;;
   esac
   decode_batch || return
   [ -f "$other" ] && [ ! -L "$other" ] && [ -r "$other" ] || { RESULT=readonly;return; }
   prepare "$file" || return
   # Validate the entire batch again against both live files before swapping.
+  if [ "$dest" = j ] || [ "$dest" = y ];then
+    printf '%s\n' "$hosts" | awk -v op=add -f "$PRIVATE/ipset.awk" - "$other" "$work/old" > "$work/new"
+  else
   printf '%s\n' "$hosts" | awk -F. '
     FILENAME=="-" {
       if(FNR>256)exit 5
@@ -348,6 +363,7 @@ add_many() {
     }
     END{for(i=1;i<=n;i++)print add[i]}
   ' - "$other" "$work/old" > "$work/new"
+  fi
   case "$?" in
     0) :;;2) RESULT=invalid;return;;3) RESULT=duplicate;return;;
     4) RESULT=conflict;return;;5) RESULT=large;return;;*) RESULT=write;return;;
@@ -377,7 +393,7 @@ editlist() {
     print
   } END{if(op=="add"||op=="omit"){if(!found)print h}else if(!found)exit 1}' "$work/old" > "$work/new" || { RESULT=changed;return; }
   if [ "$MANAGED:$was:$MODE:$OP" = 1:yes:list:del ] &&
-     ! grep -Eq '^\^?[A-Za-z0-9.-]+$' "$work/new"; then RESULT=lastdomain;return;fi
+     ! has_ips && ! grep -Eq '^\^?[A-Za-z0-9.-]+$' "$work/new"; then RESULT=lastdomain;return;fi
   commit
 }
 dispatch() {
@@ -386,9 +402,9 @@ dispatch() {
   if [ "$MANAGED" = 1 ]; then
     case "$OP" in
       start|restart)
-        if [ "$MODE" = list ] && ! grep -Eq '^\^?[A-Za-z0-9.-]+$' "$INCLUDE";then RESULT=empty;return;fi;;
+        if [ "$MODE" = list ] && ! has_domains && ! has_ips;then RESULT=empty;return;fi;;
       mode)
-        if [ "$was" = yes ] && [ "$ARG" = list ] && ! grep -Eq '^\^?[A-Za-z0-9.-]+$' "$INCLUDE";then RESULT=empty;return;fi;;
+        if [ "$was" = yes ] && [ "$ARG" = list ] && ! has_domains && ! has_ips;then RESULT=empty;return;fi;;
     esac
   fi
   case "$OP" in
@@ -396,7 +412,7 @@ dispatch() {
       service "$OP" || RESULT=service;;
     mode) setmode;;
     strategy) setstrategy;;
-    include|exclude) add_many;;
+    include|exclude|ipinclude|ipexclude) add_many;;
     remove) remove_many;;
     geoapply) geo_commit;;
     longdel)
@@ -436,6 +452,7 @@ handle() {
     q) OP=read;; s) OP=start;; t) OP=stop;; r) OP=restart;; m) OP=mode;; p) OP=strategy;;
     a) OP=add;; d) OP=del;; b) OP=omit;; e) OP=undo;;
     g) OP=geopreview;; u) OP=geoapply;; l) OP=longdel;; k) OP=remove;;
+    j) OP=ipinclude;; y) OP=ipexclude;;
     c) OP=chunk;; i) OP=include;; x) OP=exclude;; *) exit 1;;
   esac
   [ -d "$DATA" ] || exit 1

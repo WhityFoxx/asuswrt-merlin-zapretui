@@ -2,7 +2,7 @@
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const assert=require('node:assert/strict');
 const {execFileSync}=require('node:child_process');
-const html=execFileSync('tar',['-xOf','dist/zapretui-1.2.0.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
+const html=execFileSync('tar',['-xOf','dist/zapretui-1.3.0.tar.gz','zapretui/index.asp'],{encoding:'utf8'});
 assert(!html.includes('const preview=true'));
 (async()=>{
  const browser=await chromium.launch();
@@ -14,6 +14,8 @@ assert(!html.includes('const preview=true'));
  page.on('pageerror',err=>errors.push(err));
  const state={id:'initial',last:'none',stamp:1,model:'RT-AX58U',result:'ok',engine:'classic',pid:'222',mode:'list',queue:'200',packets:'1002',backlog:'0',drops:'0',include:[],exclude:[],history:[]};
  state.strategy='base';state.includeRevision='a'.repeat(64);state.excludeRevision='b'.repeat(64);
+ state.ipinclude=[];state.ipexclude=[];state.ipincludeRevision='c'.repeat(64);state.ipexcludeRevision='d'.repeat(64);
+ const keys={i:'include',x:'exclude',j:'ipinclude',y:'ipexclude'};
  await page.route('**/*',async r=>{
   const u=new URL(r.request().url());
   assert.equal(u.hostname,'router.test');
@@ -26,7 +28,7 @@ assert(!html.includes('const preview=true'));
   if(u.pathname==='/applyapp.cgi'){
     const body=JSON.parse(decodeURIComponent(r.request().postData()));
     const token=body.rc_service;
-    assert.equal(body.action_mode,'apply');assert.match(token,/^restart_zui[0-9a-f]{8}[qmapcixguk]/);
+    assert.equal(body.action_mode,'apply');assert.match(token,/^restart_zui[0-9a-f]{8}[qmapcixgukjy]/);
     assert(token.length<=105);
     if(token[19]==='c'){
       const seq=Number(token.slice(29,33));
@@ -47,7 +49,7 @@ assert(!html.includes('const preview=true'));
     if(token[19]==='k'){
       assert.equal(token.slice(20,29),job);
       assert.equal(+token.slice(29),body64.length);
-      const dest=job[0]==='i'?'include':'exclude';
+      const dest=keys[job[0]];
       const [rev,count,stop,mask]=Buffer.from(body64,'base64url').toString().split(':');
       assert.equal(rev,state[dest+'Revision']);
       assert.equal(stop,'n');
@@ -59,10 +61,10 @@ assert(!html.includes('const preview=true'));
       assert.equal(token.slice(20),job);
       state[job[0]==='i'?'include':'exclude'].push(...partAck.names);
     }
-    if(['i','x'].includes(token[19])){
+    if(keys[token[19]]){
       assert.equal(token[19]+token.slice(20,28),job);
       assert.equal(+token.slice(28),body64.length);
-      state[token[19]==='i'?'include':'exclude'].push(...Buffer.from(body64,'base64url').toString().split('\n'));
+      state[keys[token[19]]].push(...Buffer.from(body64,'base64url').toString().split('\n'));
     }
     if(token[19]==='p')state.strategy=token.slice(20).split('X')[1];
     calls.push(token[19]);state.id=token.slice(11,19);state.stamp+=5;
@@ -137,6 +139,18 @@ assert(!html.includes('const preview=true'));
  await page.click('#removeSelected');await page.click('#yes');
  await page.waitForFunction(()=>document.querySelector('#notice').textContent.includes('Removed 43'));
  assert.deepEqual(state.include,['test.net']);
+ await page.click('[data-tab=ipset]');
+ await page.fill('#host','192.0.2.1/32\n198.51.100.0/24');await page.click('#add');await page.click('#yes');
+ await page.waitForSelector('[aria-label="Remove 198.51.100.0/24"]');
+ assert.deepEqual(state.ipinclude,['192.0.2.1','198.51.100.0/24']);
+ const ipDownload=page.waitForEvent('download');await page.click('#export');
+ const ipFile=await ipDownload;assert.equal(ipFile.suggestedFilename(),'zapret-ipinclude.txt');
+ assert.equal(fs.readFileSync(await ipFile.path(),'utf8'),'192.0.2.1\n198.51.100.0/24\n');
+ await page.click('.seg [data-list=exclude]');await page.fill('#host','198.51.100.2');
+ await page.click('#add');await page.click('#yes');await page.waitForSelector('[aria-label="Remove 198.51.100.2"]');
+ await page.click('#clearList');await page.click('#yes');
+ await page.waitForFunction(()=>document.querySelector('#total').textContent==='0 entries');
+ assert.deepEqual(state.ipexclude,[]);assert.equal(state.ipinclude.length,2);assert.deepEqual(state.include,['test.net']);
  Object.assign(state,{engine:'classic',strategy:'base',flow:1});
  await page.click('#refresh');await page.waitForSelector('#refresh:enabled');
  await page.click('[data-tab=strategy]');await page.selectOption('#flowChoice','f14');

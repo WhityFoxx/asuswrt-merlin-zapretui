@@ -13,10 +13,11 @@ def payload():
         files[path]=data
     for name in ('LICENSE-Flowseal.txt','LICENSE-zapret.txt'):
         files['runtime/'+name]=(vendor/name).read_bytes()
-    for name in ('user','exclude','auto'):
+    for name in ('user','exclude','auto','ipinclude','ipexclude'):
         files['runtime/lists/'+name+'.list']=b''
     files['runtime/launcher.sh']=(root/'src/launcher.sh').read_text().replace('# FLOW',service_fragment()).encode()
     files['runtime/strategy.awk']=(root/'src/strategy.awk').read_text().encode()
+    files['runtime/ipset.awk']=(root/'src/ipset.awk').read_text().encode()
     files['runtime/nfqws.conf']=b'''ISP_INTERFACE=auto
 MODE_FILTER=hostlist
 NFQWS_OPT="--filter-tcp=80,443 --dpi-desync=multisplit --dpi-desync-split-pos=1 <HOSTLIST>"
@@ -24,5 +25,5 @@ NFQWS_OPT="--filter-tcp=80,443 --dpi-desync=multisplit --dpi-desync-split-pos=1 
 ZUI_ALT=f14
 # ZapretUI end
 '''
-    files['runtime/version']=b'ZapretUI Classic 1.2.0 / nfqws v72.13\n'
+    files['runtime/version']=b'ZapretUI Classic 1.3.0 / nfqws v72.13\n'
     return files

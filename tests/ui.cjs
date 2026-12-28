@@ -132,8 +132,29 @@ const {pathToFileURL}=require('node:url');
  await p.click('.seg [data-list=exclude]');assert(await p.isHidden('#removeSelected'));
  await p.click('.seg [data-list=include]');assert(await p.isHidden('#removeSelected'));
  await p.click('[data-tab=activity]');assert.match(await p.textContent('#details'),/auto/);
+ await p.click('[data-tab=ipset]');
+ assert.equal(await p.textContent('#listTitle'),'IPSet · IPv4 destinations');
+ await p.fill('#host','203.0.113.1/24\n192.168.01.1\n2001:db8::1\n1.2.3.999\ngeosite:google\n0.0.0.0/0');
+ assert.match(await p.textContent('#hostReport'),/6 to review/);
+ await p.click('#clearHosts');
+ await p.setInputFiles('#hostsFile',{name:'ips.txt',mimeType:'text/plain',buffer:Buffer.from('# test\n192.0.2.1/32\n192.0.2.1\n203.0.113.0/24 # test\n198.51.100.0/25\n')});
+ await p.waitForFunction(()=>document.querySelector('#hostReport').textContent.includes('3 new'));
+ assert.match(await p.textContent('#hostReport'),/1 duplicate/);
+ await p.click('#add');assert.match(await p.textContent('#question'),/IPSet/);await p.click('#yes');
+ await p.waitForSelector('[aria-label="Remove 203.0.113.0/24"]');
+ await p.screenshot({path:'dist/IPSet.png',fullPage:true});
+ await p.click('.seg [data-list=exclude]');await p.fill('#host','192.0.2.1');
+ assert.match(await p.textContent('#hostReport'),/other list/);
+ await p.fill('#host','203.0.113.3');await p.click('#add');await p.click('#yes');
+ await p.waitForSelector('[aria-label="Remove 203.0.113.3"]');
+ await p.click('.seg [data-list=include]');
+ await p.fill('#host','10.1.0.0/16');
+ await p.click('[data-tab=domains]');assert.equal(await p.inputValue('#host'),'');
+ await p.click('[data-tab=ipset]');assert.equal(await p.inputValue('#host'),'10.1.0.0/16');
+ await p.check('[aria-label="Select 203.0.113.0/24"]');await p.click('#removeSelected');
+ await p.click('#yes');await p.waitForFunction(()=>document.querySelector('#total').textContent==='2 entries');
  await p.setViewportSize({width:375,height:800});
- for(const name of ['activity','domains','strategy','home']){
+ for(const name of ['activity','ipset','domains','strategy','home']){
   await p.click('[data-tab='+name+']');assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'layout overflow on '+name);
  }
  assert.deepEqual(errors,[]);

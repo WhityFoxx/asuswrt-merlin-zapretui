@@ -125,6 +125,7 @@
 #zui #flowScope{color:var(--muted);margin:7px 0 10px;line-height:1.45}
 #zui #generated.altCode{height:92px;min-height:65px}
 #zui #addForm{margin:18px 0 0;padding:0 0 16px;border-bottom:1px solid var(--edge)}
+#zui #addForm>.row{flex-wrap:wrap}
 #zui #addForm label{font-weight:600;color:#fff}
 #zui #host{display:block;box-sizing:border-box;width:100%;height:138px;min-height:88px;margin:9px 0 11px;padding:10px 12px;resize:vertical;overflow:auto;background:#182934;border:1px solid #546973;border-radius:4px;color:#f1f8fb;box-shadow:none;font:13px/1.5 Consolas,monospace;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
 #zui #host::placeholder{color:#8da5b3}
@@ -148,7 +149,7 @@
 #zui #flowSummary small{display:inline-block;min-width:85px}
 #zui #memoryCard .metrics{grid-template-columns:repeat(2,1fr)}
 #zui{padding:14px;font-size:13px}
-#zui nav{gap:0;justify-content:space-between}
+#zui nav{gap:0;justify-content:space-between;flex-wrap:wrap;font-size:12px}
 #zui nav button{gap:4px}
 #zui .card{padding:15px}
 #zui .grid{display:block}

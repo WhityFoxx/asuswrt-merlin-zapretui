@@ -62,6 +62,33 @@ for cpu in armv7 aarch64;do
   grep -q 'Loaded 1097 hosts' /output || { cat /output;exit 1; }
   cp /small lists/user.list
   echo "$cpu nfqws loaded 1097 Google hosts"
+  printf '192.0.2.0/24\n203.0.113.1\n' >lists/ipinclude.list
+  echo '192.0.2.9' >lists/ipexclude.list
+  for m in hostlist autohostlist none onlyip;do
+    testmode=$m
+    if [ "$m" = onlyip ];then testmode=hostlist;: >lists/user.list;fi
+    sed "s/MODE_FILTER=.*/MODE_FILTER=$testmode/" initial > seed
+    for target in base 1-d-22-s-1-1-3-6 f14 f22d;do
+      awk -v op=apply -v available=1 -v requested=f14X"$target" -f strategy.awk seed >nfqws.conf
+      options
+      printf '%s\n' "$args" | awk -v mode="$m" 'BEGIN{RS="--new"}{
+        if(!NF)next
+        if(!index($0,"--ipset-exclude="))exit 1
+        if(index($0,"--ipset=")){ips++;if(index($0,"--hostlist="))exit 1}
+        if(index($0,"--hostlist="))domains++
+        if(mode=="onlyip" && !index($0,"--ipset=") && !index($0,"discord,stun"))exit 1
+      }END{if((mode=="none")!=(ips==0) || ((mode=="hostlist" || mode=="autohostlist")!=(domains>0)))exit 1}' || { echo "$m $args";exit 1; }
+      "$q" /zapretui/cpu/$cpu --dry-run --qnum=300 --dpi-desync-fwmark="$DESYNC_MARK" $args >/output 2>&1 || { cat /output;exit 1; }
+      grep -q ipexclude.list /output || { cat /output;exit 1; }
+      if [ "$m" != none ];then grep -q ipinclude.list /output || { cat /output;exit 1; };fi
+    done
+  done
+  grep -q 'Loaded 2 ip/subnets .*ipinclude.list' /output
+  grep -q 'Loaded 1 ip/subnets .*ipexclude.list' /output
+  cp /small lists/user.list
+  : >lists/ipinclude.list
+  : >lists/ipexclude.list
+  echo "$cpu IPSet profiles passed"
 done
 TEST
 timeout 240 unshare -cnpf -R "$stage" /bin/busybox sh /check.sh

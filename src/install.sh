@@ -163,6 +163,13 @@ if [ "$old" = 1 ];then
   if pidof "$prior" >/dev/null 2>&1;then stop "$prior is still active";fi
   if [ "$prior" = nfqws ];then cp "$engine/nfqws.conf" "$new/nfqws.conf";fi
   for f in user exclude auto;do cp "$engine/lists/$f.list" "$new/lists/$f.list";done
+  for f in ipinclude ipexclude;do
+    src="$engine/lists/$f.list"
+    if [ -e "$src" ] || [ -L "$src" ];then
+      [ -f "$src" ] && [ ! -L "$src" ] || stop 'Unexpected IPSet file'
+      cp "$src" "$new/lists/$f.list"
+    fi
+  done
   mv "$gui" "$flash/old"
   mv "$engine" "$backup/engine"
 fi
@@ -179,5 +186,5 @@ fi
 mv "$flash/new" "$gui"
 "$gui/zapretui.sh" install || stop 'Could not register the new panel'
 changing=0
-echo "ZapretUI Classic 1.2.0 installed on $wan. Open VPN > Zapret 1 and refresh."
+echo "ZapretUI Classic 1.3.0 installed on $wan. Open VPN > Zapret 1 and refresh."
 if [ "$active" = 0 ];then echo 'Service stopped. Check Included, then press Start.';fi

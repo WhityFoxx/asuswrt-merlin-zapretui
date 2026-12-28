@@ -17,12 +17,31 @@ add(){
   args="$args $1"
 }
 # FLOW
+ip_count(){
+  [ -f "$1" ] && [ ! -L "$1" ] || return 1
+  awk -v op=check -f "$D/ipset.awk" "$1"
+}
+web_rules(){
+  case "$code" in
+    f*) add "--filter-tcp=$tcp $1 $web";add "--filter-udp=443 $2 $quic";;
+    base) add "--filter-tcp=80,443 --dpi-desync=multisplit --dpi-desync-split-pos=1 $1";;
+    1-*) generated=$(awk -v op=args -v hosts="$1" -v plain="$2" -f "$D/strategy.awk" "$F") || die 'Invalid options'
+         add "$generated";;
+  esac
+}
 options(){
   mode=$(sed -n 's/^MODE_FILTER=//p' "$F")
   wan=$(sed -n 's/^ISP_INTERFACE=//p' "$F")
   case "$wan" in ''|*[!A-Za-z0-9_.-]*|lo|br*|tun*|tap*|wg*) die 'Invalid WAN';;esac
   args=
+  ipcount=$(ip_count "$D/lists/ipinclude.list") || die 'Invalid included IPSet'
+  blockcount=$(ip_count "$D/lists/ipexclude.list") || die 'Invalid excluded IPSet'
+  ipblock=
   exclude="--hostlist-exclude=$D/lists/exclude.list"
+  if [ "$blockcount" -gt 0 ];then
+    ipblock="--ipset-exclude=$D/lists/ipexclude.list"
+    exclude="$exclude $ipblock"
+  fi
   plain="--hostlist=$D/lists/user.list $exclude"
   hosts=$plain
   case "$mode" in
@@ -37,11 +56,20 @@ options(){
     f*) ZUI_ALT=$code
         case "$code" in *d) tcp=$tcp,2053,2083,2087,2096,8443;udp=$udp,19294:19344,50000:50100;;esac
         fs_profile || die 'Invalid Flowseal profile';;
-    base) args="--filter-tcp=80,443 --dpi-desync=multisplit --dpi-desync-split-pos=1 $hosts";udp=;;
-    1-*) args=$(awk -v op=args -v hosts="$hosts" -v plain="$plain" -f "$D/strategy.awk" "$F") || die 'Invalid options'
-         case "$code" in *-0) udp=;;esac;;
+    base|1-*-0) udp=;;
+    1-*) :;;
     *) die 'Unknown profile';;
   esac
+  # Alternative web profiles implement IP OR host. Combining both include
+  # flags in one profile would require a match in both lists.
+  hasdomains=0
+  if grep -Eq '^\^?[A-Za-z0-9.-]+[[:space:]]?$' "$D/lists/user.list";then hasdomains=1;fi
+  if [ "$mode" != none ] && [ "$ipcount" -gt 0 ];then
+    ipfilter="--ipset=$D/lists/ipinclude.list $exclude"
+    web_rules "$ipfilter" "$ipfilter"
+    if [ "$mode" = hostlist ] && [ "$hasdomains" = 0 ];then return 0;fi
+  fi
+  web_rules "$hosts" "$plain"
 }
 ipt(){ iptables $waitarg -t mangle "$@"; }
 queued(){ awk '$1==300{ok=1} END{exit !ok}' "$Q"; }
@@ -98,7 +126,7 @@ start(){
   if queued || pidof nfqws2 >/dev/null 2>&1 || pidof nfqws >/dev/null 2>&1;then die 'Queue or engine already active';fi
   verify
   [ -d "/sys/class/net/$wan" ] || die 'WAN not present'
-  if [ "$mode" = hostlist ];then grep -Eq '^\^?[A-Za-z0-9.-]+$' "$D/lists/user.list" || die 'Add an included domain';fi
+  if [ "$mode:$hasdomains:$ipcount" = hostlist:0:0 ];then die 'Add an included domain or IP';fi
   if [ -r /proc/sys/net/netfilter/nf_conntrack_acct ] && [ "$(cat /proc/sys/net/netfilter/nf_conntrack_acct)" = 0 ];then
     echo 1 > /proc/sys/net/netfilter/nf_conntrack_acct || die 'Cannot enable conntrack accounting'
   fi

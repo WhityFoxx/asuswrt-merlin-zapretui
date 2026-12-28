@@ -1,8 +1,8 @@
-# ZapretUI Classic 1.2.0 для Asuswrt-Merlin
+# ZapretUI Classic 1.3.0 для Asuswrt-Merlin
 
 Ветка `classic` устанавливает [Zapret 1 v72.13](https://github.com/bol-van/zapret/releases/tag/v72.13) с движком `nfqws`. В [main](https://github.com/WhityFoxx/asuswrt-merlin-zapretui/tree/main) остаётся Zapret 2.
 
-## Обновление Classic 1.0.0–1.1.0 и переход с ZapretUI 0.3.x
+## Обновление Classic 1.0.0–1.2.0 и переход с ZapretUI 0.3.x
 
 С версии 1.0.2 защитная метка nfqws и правило исключения из очереди используют один бит `0x20000000`. На тестовом RT-AX58U трафик из LAN уже имел прежний бит `0x40000000`. Поэтому правила пропускали его мимо nfqws. Обновление не меняет метки Xray и не отключает ускорение роутера.
 
@@ -11,7 +11,7 @@
 Закройте старую вкладку панели и выполните в SSH на роутере под администратором. Нужны ARMv7 или ARM64, Merlin с поддержкой дополнений, включённые пользовательские скрипты JFFS, Entware на USB, iptables с NFQUEUE и connbytes. Установщик проверяет наличие 512 КиБ на JFFS и 10 МиБ на /opt. Работает без mktemp.
 
 ```sh
-curl -q -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/classic-v1.2.0/install.sh | sh
+curl -q -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretui/classic-v1.3.0/install.sh | sh
 ```
 
 Команда загружает установщик из тега. Он сверяет SHA-256 архива до распаковки. Для проверки только загрузки и хеша используйте `sh -s -- --check` вместо `sh` в конце команды.
@@ -22,6 +22,24 @@ curl -q -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretu
 4. Если старый движок работал, установщик запускает Classic. Иначе откройте **VPN → Zapret 1**, обновите страницу с Ctrl+F5, проверьте Domains → Included и нажмите Start. После перезагрузки роутера запустите движок вручную.
 
 ![Панель стратегий](dist/Flowseal.png)
+
+## IPSet для адресов назначения
+
+Откройте **VPN → Zapret 1 → IPSet**. В **Included** вставьте по одному адресу IPv4 или сети CIDR на строку либо загрузите TXT через **Import .txt**. Нажмите **Add** и подтвердите. Для исключений выберите **Excluded**. Эти примеры используют адреса для документации.
+
+```text
+192.0.2.10
+198.51.100.0/24
+203.0.113.128/25
+```
+
+![Панель IPSet](dist/IPSet.png)
+
+- В **Hostlist only** и **Auto hostlist** достаточно совпадения с доменом или IP назначения. Можно оставить список доменов пустым и указать только IP. В **All domains** включения сохраняются, но не ограничивают обработку.
+- Исключённый IP пропускается во всех профилях, даже если его подсеть или домен включены. Например, можно исключить один адрес из включённой подсети. Сайт на общем IP может разделять его с другими сайтами.
+- Включения применяются к веб-портам текущей стратегии. Отдельные профили для разрешённых доменов YouTube и Discord сохраняют приоритет. Голосовые UDP-порты Discord по-прежнему управляются отдельным переключателем и учитывают исключённые IP.
+- Принимаются маски от /1 до /32. Для подсети укажите её начальный адрес. Панель приравнивает /32 к одиночному IP, пропускает повторы и при вставке игнорирует комментарии после #. За один раз можно добавить до 256 новых записей, в каждом списке до 5 000 строк. Доступны поиск, множественное удаление, очистка и экспорт TXT.
+- Адреса хранятся на USB в `/opt/share/zapretui/lists/ipinclude.list` и `ipexclude.list`. Используются встроенные параметры [nfqws v72.13](https://github.com/bol-van/zapret/blob/v72.13/docs/readme.md) `--ipset` и `--ipset-exclude`. Устанавливать системную утилиту ipset или менять правила Xray не требуется.
 
 ## Удаление доменов в Domains
 
@@ -36,7 +54,7 @@ curl -q -fsSL https://raw.githubusercontent.com/WhityFoxx/asuswrt-merlin-zapretu
 
 Панель удаляет отмеченные строки одним сохранением. Комментарии, служебные строки, второй список и `auto.list` сохраняются. Предыдущая версия файла остаётся рядом с ним с суффиксом `.zui-backup` до следующего сохранения. Если после выделения домены в файле изменились, панель отклонит устаревший запрос. Для списков больше 5 000 строк или 1 МиБ массовое удаление недоступно.
 
-Работающий Zapret перезапускается один раз. Если в режиме **Hostlist only** удаляются все записи **Included**, кнопка **Stop Zapret & clear** подтверждает и очистку, и остановку Zapret. Добавьте домены и нажмите **Start**, чтобы снова запустить фильтрацию. Xray продолжает работать.
+Работающий Zapret перезапускается один раз. Если в режиме **Hostlist only** после удаления не останется ни одного включённого домена или IP, кнопка **Stop Zapret & clear** подтверждает и очистку, и остановку Zapret. Добавьте домены или адреса и нажмите **Start**, чтобы снова запустить фильтрацию. Xray продолжает работать.
 
 ## Импорт GeoSite в Domains
 
@@ -101,4 +119,6 @@ git show classic-v1.0.2:dist/zapretui-1.0.2.tar.gz > .work/classic102.tgz
 bash tests/migration.sh .work/busybox .work/old.tgz .work/classic102.tgz
 git show classic-v1.1.0:dist/zapretui-1.1.0.tar.gz > .work/classic110.tgz
 bash tests/migration.sh .work/busybox .work/old.tgz .work/classic110.tgz
+git show classic-v1.2.0:dist/zapretui-1.2.0.tar.gz > .work/classic120.tgz
+bash tests/migration.sh .work/busybox .work/old.tgz .work/classic120.tgz
 ```

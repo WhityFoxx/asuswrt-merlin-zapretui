@@ -3,6 +3,7 @@
 const panel=document.getElementById('zui'), $=id=>panel.querySelector('#'+id), all=selector=>panel.querySelectorAll(selector);
 const text=(id,value)=>{$(id).textContent=value};
 const icons={
+ net:'M9 3h6v5H9z M12 8v4 M5 16v-4h14v4 M2 16h6v5H2z M16 16h6v5h-6z',
  upload:'M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5',
  sync:'M20 5v6h-6 M4 19v-6h6 M20 11a8 8 0 0 0-14-4 M4 13a8 8 0 0 0 14 4',
  dashboard:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -20,21 +21,25 @@ function icon(el,name){
 }
 all('[data-icon]').forEach(el=>icon(el,el.dataset.icon));
 const labels={start:'Start service',stop:'Stop service',restart:'Restart service',mode:'Change mode',add:'Include domain',omit:'Exclude domain',del:'Remove inclusion',undo:'Remove exclusion'};
-const descriptions={list:'Process only domains on the included list. Exclusions take priority.',all:'Process matching traffic for every domain except exclusions.',auto:'Use your included domains and let the engine learn additional blocked hosts.',custom:'Custom filter detected. Mode editing is disabled to preserve your settings.'};
-const errors={missing:'No supported service detected. Mount Entware or install a supported Zapret engine first.',disabled:'Enable NFQWS_ENABLE=1 in the classic Zapret configuration first.',invalid:'Invalid request or unsupported domain.',duplicate:'Domain already listed.',conflict:'Remove this domain from the other list first.',large:'This list is too large to edit here.',changed:'Configuration changed. Refresh and retry.',readonly:'The list or configuration is missing, linked or read-only.',custom:'This custom configuration cannot be edited here.',write:'Could not save. Check free space and permissions.',rollback:'Restart failed. Restored the previous configuration and service.',recovery:'Automatic recovery failed. Check the service and its .zui-backup file over SSH.',service:'Service action failed. Check /tmp/zapretui/service.log on the router.'};
+const descriptions={list:'Process included domains or destination IPs. Exclusions take priority.',all:'Process matching traffic for every domain except exclusions.',auto:'Use included domains and IPs and let the engine learn additional blocked hosts.',custom:'Custom filter detected. Mode editing is disabled to preserve your settings.'};
+const errors={missing:'No supported service detected. Mount Entware or install a supported Zapret engine first.',disabled:'Enable NFQWS_ENABLE=1 in the classic Zapret configuration first.',invalid:'Invalid request or unsupported entry.',duplicate:'Entry already listed.',conflict:'Remove this entry from the other list first.',large:'This list is too large to edit here.',changed:'Configuration changed. Refresh and retry.',readonly:'The list or configuration is missing, linked or read-only.',custom:'This custom configuration cannot be edited here.',write:'Could not save. Check free space and permissions.',rollback:'Restart failed. Restored the previous configuration and service.',recovery:'Automatic recovery failed. Check the service and its .zui-backup file over SSH.',service:'Service action failed. Check /tmp/zapretui/service.log on the router.'};
 const codes={read:'q',start:'s',stop:'t',restart:'r',mode:'m',add:'a',omit:'b',del:'d',undo:'e'};
 Object.assign(codes,{include:'i',exclude:'x',chunk:'c',geopreview:'g',geoapply:'u',longdel:'l'});
 Object.assign(labels,{include:'Include domains',exclude:'Exclude domains',geoapply:'Import GeoSite',longdel:'Remove domain'});
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-codes.remove='k';
+Object.assign(codes,{remove:'k',ipinclude:'j',ipexclude:'y'});
+Object.assign(labels,{ipinclude:'Include IPs',ipexclude:'Exclude IPs'});
+const ipList=key=>key==='ipinclude'||key==='ipexclude';
+const destination=key=>({include:'Included',exclude:'Excluded',ipinclude:'IPSet · Included',ipexclude:'IPSet · Excluded'})[key];
+const noun=(key,n)=>ipList(key)?(n===1?'entry':'entries'):(n===1?'domain':'domains');
 labels.remove='Remove domains';
 const selected=new Set();
 let matches=[];
 let state,busy=false,list='include',page=0,dirty=false,previous=null,samples=[],offline=false,editing=false;
 // TRANSPORT
 // STRATEGIES
-errors.empty='Include at least one domain before starting in hostlist mode.';
-errors.lastdomain='Stop the service before removing the last included domain.';
+errors.empty='Include a domain or IP before starting in hostlist mode.';
+errors.lastdomain='The active filters changed. Refresh before removing the last domain or IP.';
 errors.unknownsite='Unknown GeoSite list. Check the tag, for example geosite:google.';
 errors.catalog='The bundled GeoSite catalog is missing or incomplete.';
 function renderResources(s){
@@ -48,7 +53,7 @@ function renderResources(s){
  text('memAvailable',r.available?size(r.available):'—');
  text('memSwap',r.swap?size(r.swapUsed):'Inactive');
  text('storageLine',[(r.managed?'Engine on USB '+size(r.footprint):''),'/opt free '+size(r.optFree),'JFFS free '+size(r.jffsFree),'Swap total '+size(r.swap)].filter(Boolean).join('   ·   '));
- $('firstDomain').hidden=!(r.managed&&s.mode==='list'&&!s.include.length);
+ $('firstDomain').hidden=!(r.managed&&s.mode==='list'&&!s.include.length&&!s.ipinclude.length);
 }
 $('firstDomain').onclick=()=>{choose('include');$('host').focus()};
 function notify(msg,warn=false){
@@ -57,22 +62,23 @@ function notify(msg,warn=false){
 function tab(name){
  if(!editing&&!$('notice').classList.contains('warn'))notify('');
  for(const el of all('[data-tab]'))el.setAttribute('aria-selected',el.dataset.tab===name);
- for(const id of ['home','strategy','domains','activity'])$(id).hidden=name!==id;
+ for(const id of ['home','strategy','domains','activity'])$(id).hidden=(name==='ipset'?'domains':name)!==id;
 }
 function confirmChange(op,arg){
  notify('');
  $('removeDetails').hidden=op!=='remove';$('removeDetails').open=false;
  text('removeNames','');text('yes','Confirm');$('yes').classList.toggle('destructive',op==='remove');
- text('question',Array.isArray(arg)?'Add '+arg.length+' domains to '+(op==='include'?'Included':'Excluded')+'?':labels[op]+(arg?' · '+arg:'')+'?');
+ text('question',Array.isArray(arg)?'Add '+arg.length+' '+noun(op,arg.length)+' to '+destination(op)+'?':labels[op]+(arg?' · '+arg:'')+'?');
  if(op==='geoapply')text('question','Add '+arg.names.length+' new domains to '+(list==='include'?'Included':'Excluded')+'?');
  if(op==='strategy') text('question',arg.endsWith('Xbase')?'Restore the original packet strategy?':'Apply '+strategyName(arg.split('X')[1])+'?');
  text('reason',op==='stop'?'Filtering will stop until the service starts again.':op==='start'?'Start the installed service using its saved configuration.':state.pid?'This will restart Zapret and may briefly interrupt connections.':'Changes take effect when the service next starts.');
  if(op==='strategy'&&/^f\d\dd$/.test(arg.split('X')[1]))$('reason').append(' Extra Discord ports will be queued. Voice and STUN traffic on those ports cannot use domain lists.');
  if(op==='remove'){
-   const n=arg.names.length,dest=arg.dest==='include'?'Included':'Excluded';
-   text('question',arg.all?'Clear '+dest+' ('+n+')?':'Remove '+(n===1?arg.names[0]:n+' domains')+' from '+dest+'?');
-   const effect=arg.stop?'Zapret will stop because Hostlist only needs an included domain. Add domains and start it again when ready.':$('reason').textContent;
-   text('reason',(arg.all?'This removes all domains across all pages, regardless of search. ':arg.hidden?arg.hidden+' selected outside the current page. ':'')+effect);
+   const n=arg.names.length,dest=destination(arg.dest);
+   text('reviewLabel',ipList(arg.dest)?'Review IP addresses':'Review domains');
+   text('question',arg.all?'Clear '+dest+' ('+n+')?':'Remove '+(n===1?arg.names[0]:n+' '+noun(arg.dest,n))+ ' from '+dest+'?');
+   const effect=arg.stop?'Zapret will stop because Hostlist only needs a domain or IP. Add entries and start it again when ready.':$('reason').textContent;
+   text('reason',(arg.all?'This removes all entries across all pages, regardless of search. ':arg.hidden?arg.hidden+' selected outside the current page. ':'')+effect);
    text('removeNames',arg.names.join('\n'));
    text('yes',arg.stop?'Stop Zapret & clear':arg.all?'Clear list':'Remove selected');
  }
@@ -116,14 +122,14 @@ async function request(op='read',arg=''){
     if(op==='remove'){
       selected.clear();$('list')._sig=null;
       if(arg.all){$('search').value='';page=0}
-      notify('Removed '+arg.names.length+' from '+(arg.dest==='include'?'Included':'Excluded')+'.'+(arg.stop?' Zapret stopped.':''));
+      notify('Removed '+arg.names.length+' from '+destination(arg.dest)+'.'+(arg.stop?' Zapret stopped.':''));
     }
     if(op==='mode')dirty=false;
     if(op==='strategy')draftKey='';
-    if(['add','omit','include','exclude','geoapply'].includes(op)){
+    if(['add','omit','include','exclude','ipinclude','ipexclude','geoapply'].includes(op)){
       if(op==='geoapply')notify('Added '+arg.names.length+' domains to '+(list==='include'?'Included':'Excluded')+'.');
       $('host').value='';$('search').value='';page=0;drafts[list]='';$('list')._sig=null;
-      if(Array.isArray(arg))notify('Added '+arg.length+' domains to '+(op==='include'?'Included':'Excluded')+'.');
+      if(Array.isArray(arg))notify('Added '+arg.length+' '+noun(op,arg.length)+' to '+destination(op)+'.');
     }
    }else{if(op==='geoapply')reviewHosts();notify(errors[code]||'Router rejected the change.',true)}
   }
@@ -167,7 +173,7 @@ function item(name){
 function showSelection(){
  const count=matches.reduce((n,i)=>n+Number(selected.has(i)),0);
  $('outsideSearch').hidden=count===selected.size;
- text('outsideSearch',(selected.size-count)+' selected outside this search. Remove selected includes those domains.');
+ text('outsideSearch',(selected.size-count)+' selected outside this search. Remove selected includes those entries.');
  $('selectMatches').checked=count>0&&count===matches.length;
  $('selectMatches').indeterminate=count>0&&count<matches.length;
  text('selectLabel',$('search').value.trim()?'Select all matches ('+matches.length+')':'Select all');
@@ -180,7 +186,7 @@ function removeRows(rows){
  const lines=state[list],names=lines.filter((_,i)=>rows.has(i));
  if(!names.length||names.length!==rows.size)return;
  const clear=names.length===lines.length;
- const stop=clear&&list==='include'&&state.mode==='list'&&!!state.pid;
+ const stop=clear&&((list==='include'&&!state.ipinclude.length)||(list==='ipinclude'&&!state.include.length))&&state.mode==='list'&&!!state.pid;
  const mask=new Uint8Array(Math.ceil(lines.length/4));
  for(const i of rows)mask[i>>2]|=1<<(i%4);
  const bits=clear?'all':'x'+Array.from(mask,x=>x.toString(16)).join('');
@@ -201,9 +207,17 @@ function renderList(){
  reviewHosts();
  const end=Math.max(0,Math.ceil(matches.length/10)-1);
  page=Math.max(0,Math.min(end,page));
- all('.seg button').forEach(el=>el.classList.toggle('active',el.dataset.list===list));
- text('which',list==='include'?'Domains to process in hostlist and auto modes.':'Domains to leave untouched in all standard modes.');
- text('total',matches.length+' domain'+(matches.length===1?'':'s'));
+ const ip=ipList(list);
+ all('.seg button').forEach(el=>el.classList.toggle('active',(ip?'ip':'')+el.dataset.list===list));
+ text('listTitle',ip?'IPSet · IPv4 destinations':'Domain lists');
+ text('entryLabel',ip?'IPv4 addresses & CIDR':'Domains & GeoSite');
+ $('domainHelp').hidden=ip;$('ipHelp').hidden=!ip;
+ $('host').placeholder=ip?'192.0.2.10\n198.51.100.0/24':'geosite:google\ngeosite:discord\nexample.com';
+ $('search').placeholder=ip?'Search IPs or networks':'Search domains';
+ $('search').setAttribute('aria-label',$('search').placeholder);
+ text('keepHosts',ip?'Keep only new IPs':'Keep only new domains');
+ text('which',ip?(list==='ipexclude'?'Skip these destinations in all profiles.':state.mode==='all'?'All domains is active. IP inclusions are saved but do not restrict traffic.':'Match these destinations in addition to included domains on the active web ports.'):list==='include'?'Domains to process in hostlist and auto modes.':'Domains to leave untouched in all standard modes.');
+ text('total',matches.length+' '+noun(list,matches.length));
  $('list').replaceChildren();
  for(const i of matches.slice(page*10,page*10+10)){
   const host=lines[i],row=element('div',''),btn=element('button','Remove');
@@ -216,12 +230,13 @@ function renderList(){
   btn.onclick=()=>removeRows(new Set([i]));row.append(btn);
   $('list').append(row);
  }
- if(!matches.length)$('list').append(element('p',lines.length?'No matching domains.':'This list is empty.'));
+ if(!matches.length)$('list').append(element('p',lines.length?'No matching entries.':'This list is empty.'));
  showSelection();
  $('pager').hidden=end===0;$('prev').disabled=!page;$('next').disabled=page===end;text('page',page+1+' / '+(end+1));
  controls();
 }
 function render(){
+ state.ipinclude??=[];state.ipexclude??=[];
  const s=state,up=!!s.pid,missing=s.engine==='missing';
  renderStrategy();
  renderResources(s);
@@ -238,7 +253,7 @@ function render(){
  text('inc',s.include.length+'  ›');text('exc',s.exclude.length+'  ›');
  text('time','Updated '+time(s.stamp));
  graph();
- const signature=JSON.stringify([s.include,s.exclude]);
+ const signature=JSON.stringify([s.include,s.exclude,s.ipinclude,s.ipexclude,s.mode]);
  if($('list')._sig!==signature){selected.clear();resetGeo();$('list')._sig=signature;renderList()}
  $('details').replaceChildren();
  for(const [name,value] of Object.entries({'Service':missing?'Not installed':'Zapret 1 · bundled runtime','Interface':s.wan,'TCP ports':s.tcp,'UDP ports':s.udp,'Filter mode':s.mode,'Queue':s.packets===''?'Unavailable':'Connected'})){
@@ -255,36 +270,50 @@ function valid(value){
  const h=value.replace(/^\^/,'');
  return h.length<=253&&h.includes('.')&&!/^[0-9.]+$/.test(h)&&h.split('.').every(x=>x.length<=63&&/^[a-z0-9]([a-z0-9-]*[a-z0-9])?$/.test(x));
 }
-const drafts={include:'',exclude:''};
+function parseIP(line){
+ const [addr,prefix='32',...extra]=line.split('/');
+ const octets=addr.split('.');
+ if(extra.length||!/^[1-9]\d?$/.test(prefix)||+prefix>32||octets.length!==4||
+    octets.some(o=>!/^(0|[1-9]\d{0,2})$/.test(o)||+o>255))return '';
+ const value=octets.reduce((n,x)=>n*256+Number(x),0);
+ if(value%2**(32-Number(prefix)))return '';
+ return prefix==='32'?addr:line;
+}
+const drafts={include:'',exclude:'',ipinclude:'',ipexclude:''};
 let readingFile=false,geoDraft=null;
 function resetGeo(){
  geoDraft=null;$('geoResult').hidden=true;$('geoDetails').open=false;text('geoNames','');
 }
 function reviewHosts(){
- const other=new Set(state[list==='include'?'exclude':'include']);
+ const ip=ipList(list);
+ const other=new Set(state[{include:'exclude',exclude:'include',ipinclude:'ipexclude',ipexclude:'ipinclude'}[list]]);
  const seen=new Set(state[list]),names=[],problems=[],tags=new Set();
  let duplicates=0;
  const input=$('host').value;
  for(const [i,line] of input.split(/\r\n?|\n/).entries()){
-   const host=line.trim().toLowerCase().replace(/\\\./g,'.').replace(/\\$/,'');
+   let host=ip?line.split('#')[0].trim():line.trim().toLowerCase().replace(/\\\./g,'.').replace(/\\$/,'');
    if(!host||host.startsWith('#')||/^\x60{1,3}$/.test(host))continue;
+   if(ip){
+     host=parseIP(host);
+     if(!host){problems.push('Line '+(i+1)+' needs IPv4 or a network address with /1 to /32.');continue}
+   }
    if(/^geosite:[a-z0-9][a-z0-9_!-]{0,62}$/.test(host))tags.add(host);
-   else if(!valid(host))problems.push('Line '+(i+1)+' needs a plain domain, ^exact.name or geosite:tag.');
+   else if(!ip&&!valid(host))problems.push('Line '+(i+1)+' needs a plain domain, ^exact.name or geosite:tag.');
    else if(other.has(host))problems.push('Line '+(i+1)+' is in the other list.');
    else if(seen.has(host))duplicates++;
    else{names.push(host);seen.add(host)}
  }
  const lines=[...tags,...names];
- const limit=lines.length>256?'Add up to 256 new domains at once.':seen.size>5000?'The list would exceed 5,000 domains.':
+ const limit=lines.length>256?'Add up to 256 new entries at once.':seen.size>5000?'The list would exceed 5,000 entries.':
    lines.join('\n').length>16384?'Use at most 16 KiB of input per batch.':'';
  const status=(tags.size?tags.size+' GeoSite '+(tags.size===1?'list':'lists')+(names.length?' + '+names.length+' domains':''):names.length+' new')+
   (duplicates?' · '+duplicates+' duplicate'+(duplicates===1?'':'s')+' skipped':'');
- text('hostReport',!input.trim()?'One per line. Try geosite:google or example.com.':limit||status+(problems.length?' · '+problems.length+' to review. '+problems[0]:''));
+ text('hostReport',!input.trim()?(ip?'One per line. Example: 198.51.100.0/24':'One per line. Try geosite:google or example.com.'):limit||status+(problems.length?' · '+problems.length+' to review. '+problems[0]:''));
  $('hostReport').classList.toggle('warn',!!limit||!!problems.length);
  $('clearHosts').hidden=!input;
  $('keepHosts').hidden=!lines.length||!problems.length;
  const n=geoDraft?geoDraft.names.length:names.length;
- text('add',tags.size&&!geoDraft?'Preview import':geoDraft&&!n?'Nothing to add':n?'Add '+n+' domain'+(n===1?'':'s'):'Add domains');
+ text('add',tags.size&&!geoDraft?'Preview import':geoDraft&&!n?'Nothing to add':n?'Add '+n+' '+noun(list,n):ip?'Add IPs':'Add domains');
  return {names,lines,tags,problem:limit||problems[0]};
 }
 async function previewGeo(lines){
@@ -320,17 +349,21 @@ $('hostsFile').onchange=async()=>{
  readingFile=true;controls();
  try{
    const value=await file.text();
-   if(!value.trim()||value.includes('\0'))return notify('Choose a UTF-8 text file with one domain per line.',true);
+   if(!value.trim()||value.includes('\0'))return notify('Choose a UTF-8 text file with one entry per line.',true);
    setHosts([$('host').value.trimEnd(),value].filter(Boolean).join('\n'));
  }catch{notify('Unable to read this file.',true)}
  finally{readingFile=false;controls()}
 };
 function choose(key){
  if(editing||readingFile)return;
- selected.clear();resetGeo();list=key;page=0;$('search').value='';$('host').value=drafts[list];tab('domains');renderList();
+ selected.clear();resetGeo();list=key;page=0;$('search').value='';$('host').value=drafts[list];tab(ipList(list)?'ipset':'domains');renderList();
 }
-all('[data-tab]').forEach(el=>el.onclick=()=>tab(el.dataset.tab));
-all('[data-list]').forEach(el=>el.onclick=()=>choose(el.dataset.list));
+all('[data-tab]').forEach(el=>el.onclick=()=>{
+ const key=el.dataset.tab;
+ if((key==='ipset'||key==='domains')&&((key==='ipset')!==ipList(list)))choose(key==='ipset'?'ipinclude':'include');
+ else tab(key);
+});
+all('[data-list]').forEach(el=>el.onclick=()=>choose((ipList(list)&&el.closest('.seg')?'ip':'')+el.dataset.list));
 $('manage').onclick=()=>choose('include');
 $('mode').onchange=()=>{dirty=$('mode').value!==state.mode;text('description',descriptions[$('mode').value]);controls()};
 $('refresh').onclick=()=>request();
@@ -346,8 +379,9 @@ $('addForm').onsubmit=e=>{
  const {names,lines,tags,problem}=reviewHosts();
  if(problem)return notify(problem,true);
  if(tags.size)return geoDraft?request('geoapply',geoDraft):previewGeo(lines);
- if(!names.length)return notify('No new domains to add.',true);
- if(names.length===1&&names[0].length<=63)request(list==='include'?'add':'omit',names[0]);
+ if(!names.length)return notify('No new entries to add.',true);
+ if(ipList(list))request(list,names);
+ else if(names.length===1&&names[0].length<=63)request(list==='include'?'add':'omit',names[0]);
  else request(list,names);
 };
 $('export').onclick=()=>{
